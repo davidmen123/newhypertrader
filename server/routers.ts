@@ -8,6 +8,7 @@ import { deribitRouter } from "./routers/deribit.js";
 import { calendarRouter } from "./routers/calendar.js";
 import { bitgetRouter } from "./routers/bitget.js";
 import { hyperliquidRouter } from "./routers/hyperliquid.js";
+import { okxRouter } from "./routers/okx.js";
 import { feedbackRouter } from "./routers/feedback.js";
 import { assistantRouter } from "./routers/assistant.js";
 import { marketScannerRouter } from "./routers/marketScanner.js";
@@ -76,6 +77,7 @@ export const appRouter = router({
   deribit: deribitRouter,
   bitget: bitgetRouter,
   hyperliquid: hyperliquidRouter,
+  okx: okxRouter,
   calendar: calendarRouter,
   feedback: feedbackRouter,
   assistant: assistantRouter,

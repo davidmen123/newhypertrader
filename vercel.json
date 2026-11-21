@@ -5,17 +5,31 @@
   "functions": {
     "api/trpc/index.ts": {
       "maxDuration": 60,
-      "regions": ["fra1"]
+      "regions": [
+        "fra1"
+      ]
     },
     "api/trpc/[...trpc].ts": {
       "maxDuration": 60,
-      "regions": ["fra1"]
+      "regions": [
+        "fra1"
+      ]
+    },
+    "api/okx/snapshot.ts": {
+      "maxDuration": 60,
+      "regions": [
+        "fra1"
+      ]
     }
   },
   "crons": [
     {
       "path": "/api/assistant/digest",
       "schedule": "0 1 * * *"
+    },
+    {
+      "path": "/api/okx/snapshot",
+      "schedule": "10 0 * * *"
     }
   ],
   "redirects": [

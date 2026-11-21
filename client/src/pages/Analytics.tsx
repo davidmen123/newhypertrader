@@ -5,6 +5,7 @@ import { ArrowLeft, Clock, Globe, Info, Laptop, MapPin, Monitor, Moon, Plus, Ref
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useTheme } from "@/contexts/ThemeContext";
 import { PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip as RechartsTooltip } from "recharts";
+import OkxDashboard from "@/components/OkxDashboard";
 import AccountOverview from "@/components/AccountOverview";
 import CapitalFlows from "@/components/CapitalFlows";
 import DailyPnlCharts from "@/components/DailyPnlCharts";
@@ -721,7 +722,7 @@ function AccountPnlManager() {
     }
   });
 
-  const list = accounts ?? [];
+  const list = [...(accounts ?? []), { id: "okx:main", label: "欧易账户", address: null }];
   // Fall back to the first account whenever the remembered id is gone from the
   // config, so a removed address can't leave the page reading nothing.
   const activeId = list.some((account) => account.id === storedId) ? storedId! : list[0]?.id;
@@ -743,7 +744,7 @@ function AccountPnlManager() {
     return <Panel title="账户盈亏"><div className="py-8 text-center text-muted-foreground text-sm animate-pulse">加载账户列表中…</div></Panel>;
   }
 
-  if (error || list.length === 0) {
+  if (error && list.length === 0) {
     return (
       <Panel title="账户盈亏" sub="未配置账户">
         <div className="py-6 text-center text-muted-foreground text-sm leading-relaxed">
@@ -757,7 +758,7 @@ function AccountPnlManager() {
 
   return (
     <div className="space-y-5">
-      <Panel title="账户切换" sub={`${list.length} 个只读地址 · 仅本页可切换`}>
+      <Panel title="账户切换" sub={`${list.length} 个账户 · 仅本页可切换`}>
         <div className="flex flex-wrap items-center gap-2">
           {list.map((account) => (
             <button
@@ -779,6 +780,7 @@ function AccountPnlManager() {
       {/* Keyed on the account so a switch remounts instead of showing the
           previous account's numbers while the new ones load. */}
       <div key={activeId} className="space-y-5">
+        {activeId === "okx:main" ? <OkxDashboard /> : <>
         <AccountOverview accountId={activeId} />
         <CapitalFlows accountId={activeId} />
         <AccountRating accountId={activeId} />
@@ -787,6 +789,7 @@ function AccountPnlManager() {
         <PnlBySymbol accountId={activeId} />
         <PositionsTable accountId={activeId} />
         <TradeHistory accountId={activeId} showTotalTurnover showTrendContext />
+        </>}
       </div>
     </div>
   );
