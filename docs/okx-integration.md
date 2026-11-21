@@ -35,3 +35,11 @@
 运行 `node node_modules/typescript/bin/tsc --noEmit`、`node node_modules/vitest/vitest.mjs run server/okx.test.ts server/accounts.test.ts` 和 `node node_modules/vite/bin/vite.js build`。
 
 尚未使用真实密钥完成联调，也未部署。官方字段依据：https://www.okx.com/docs-v5/en/ 。
+
+## 2026-11-22 采集扩展
+
+同步按钮新增成功充提历史、资金账户历史账单、历史持仓及 SPOT/MARGIN/SWAP/FUTURES/OPTION 成交分页同步。单个数据源失败不会阻止其他源，持久化每个来源的同步状态。已获取数据不等于开户以来全部历史。
+
+按币种统计成功充提金额；主子账户划转单独保留在资金账单，不混入充提。历史持仓仅使用完整平仓/清算记录的 realizedPnl 计算胜率、平均盈亏比及盈利因子，避免重复扣手续费。现货成交不混入该样本。
+
+当前新增同步仍由页面按钮驱动；定时任务仍仅保存净值快照。全历史成本、跨币种历史估值、全账户收益率/回撤/评分尚未完成，不应把局部指标当作全账户表现。

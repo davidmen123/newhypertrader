@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react";
-import { summarizeOkxBills } from "@shared/okxAnalytics";
+import { okxCollectedMetrics, summarizeOkxBills } from "@shared/okxAnalytics";
 import { trpc } from "@/lib/trpc";
 import { MetricTile } from "./AccountOverview";
 import { TreemapContent } from "./PnlBySymbol";
@@ -136,6 +136,10 @@ export default function OkxDashboard() {
   });
   const snapshot = trpc.okx.snapshot.useMutation();
   const sync = trpc.okx.syncBills.useMutation();
+  const sourceSync = trpc.okx.syncSource.useMutation();
+  const archive = trpc.okx.archive.useMutation();
+  const [archivePeriod, setArchivePeriod] = useState("2021-Q1");
+  const [archiveResult, setArchiveResult] = useState<{state: string; url: string | null} | null>(null);
   const importer = trpc.okx.importBills.useMutation();
   const [selectedCurrency, setCurrency] = useState("USDT");
   const [busy, setBusy] = useState(false);
@@ -145,7 +149,15 @@ export default function OkxDashboard() {
     .filter(r => r.kind === "equity")
     .map(r => ({ time: Number(r.ts), equity: Number(r.payload.totalBal) }));
   const bills = records.filter(r => r.kind === "bill").map(r => r.payload);
-  const currencies = Array.from(new Set(bills.map(b => String(b.ccy)))).sort();
+  const currencies = Array.from(
+    new Set(
+      records
+        .map(r => r.payload.ccy)
+        .filter(
+          (ccy): ccy is string => typeof ccy === "string" && ccy.length > 0
+        )
+    )
+  ).sort();
   const currency = currencies.includes(selectedCurrency)
     ? selectedCurrency
     : (currencies[0] ?? "USDT");
@@ -166,6 +178,8 @@ export default function OkxDashboard() {
   const selectedBills = bills.filter(
     row => Number(row.ts) >= start && Number(row.ts) <= end
   );
+  const metrics = okxCollectedMetrics(records, currency);
+  const coverage = records.filter(r => r.kind === "coverage");
   const summary = summarizeOkxBills(selectedBills, currency);
   const selectedEquity = equity.filter(
     row => row.time >= start && row.time <= end
@@ -229,17 +243,60 @@ export default function OkxDashboard() {
     setBusy(true);
     setMessage("正在保存净值并回补账单…");
     try {
-      await snapshot.mutateAsync();
+      const failures: string[] = [];
+      try {
+        await snapshot.mutateAsync();
+      } catch {
+        failures.push("净值采集失败");
+      }
       let after: string | undefined;
       let count = 0;
-      do {
-        const result = await sync.mutateAsync({ after });
-        count += result.count;
-        after = result.next ?? undefined;
-        setMessage(`已同步 ${count} 条账单…`);
-        if (after) await new Promise(resolve => setTimeout(resolve, 500));
-      } while (after);
+      try {
+        do {
+          const result = await sync.mutateAsync({ after });
+          count += result.count;
+          after = result.next ?? undefined;
+          setMessage(`已同步 ${count} 条账单…`);
+          if (after) await new Promise(resolve => setTimeout(resolve, 500));
+        } while (after);
+      } catch (error) {
+        failures.push(
+          `交易账单：${error instanceof Error ? error.message : "读取失败"}`
+        );
+      }
+      for (const source of [
+        "deposits",
+        "withdrawals",
+        "positions",
+        "funding",
+        "SPOT",
+        "MARGIN",
+        "SWAP",
+        "FUTURES",
+        "OPTION",
+      ] as const) {
+        try {
+          let cursor: string | undefined;
+          do {
+            setMessage(`正在同步 ${source}…`);
+            const page = await sourceSync.mutateAsync({
+              source,
+              after: cursor,
+            });
+            cursor = page.next ?? undefined;
+            if (cursor) await new Promise(resolve => setTimeout(resolve, 1100));
+          } while (cursor);
+        } catch (error) {
+          failures.push(
+            `${source}: ${error instanceof Error ? error.message : "读取失败"}`
+          );
+        }
+      }
       await Promise.all([history.refetch(), overview.refetch()]);
+      if (failures.length) {
+        setMessage(`部分数据已保存；${failures.join("；")}`);
+        return;
+      }
       setMessage(
         `已同步 ${count} 条账单。API 可用窗口之前的历史仍需补充归档账单。`
       );
@@ -267,7 +324,7 @@ export default function OkxDashboard() {
         <Empty>欧易账户待连接：尚未配置只读 API。</Empty>
       </Panel>
     );
-  const unavailable = history.isLoading ? "读取中" : "数据不足";
+  const unavailable = history.isLoading ? "读取中" : "待完整账户核算";
   const historyEmpty = history.error
     ? "历史数据读取失败，请重试同步"
     : history.isLoading
@@ -275,6 +332,73 @@ export default function OkxDashboard() {
       : "该区间暂无已同步数据";
   return (
     <div className="space-y-5">
+      <Panel
+        title="已采集数据统计"
+        note="按所选原币统计；充提只计成功记录，统计范围为已获取记录，不代表开户以来完整历史。已平仓指标仅含历史持仓中的完整平仓/清算，未混入现货成交。"
+        actions={currencyControl}
+      >
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <MetricTile
+            label={`累计入金 ${currency}`}
+            value={
+              coverage.some(r => r.payload.source === "deposits")
+                ? fmt(metrics.deposits)
+                : "待同步"
+            }
+          />
+          <MetricTile
+            label={`累计出金 ${currency}`}
+            value={
+              coverage.some(r => r.payload.source === "withdrawals")
+                ? fmt(metrics.withdrawals)
+                : "待同步"
+            }
+          />
+          <MetricTile
+            label={`净入金 ${currency}`}
+            value={
+              coverage.some(r => r.payload.source === "deposits") &&
+              coverage.some(r => r.payload.source === "withdrawals")
+                ? fmt(metrics.netDeposits)
+                : "待同步"
+            }
+          />
+          <MetricTile
+            label={`已平仓净盈亏 ${currency}`}
+            value={fmt(metrics.realizedPnl)}
+            sub={`${metrics.closedCount} 个完整平仓记录`}
+          />
+          <MetricTile
+            label="已平仓胜率"
+            value={
+              metrics.winRate == null
+                ? "无可计算样本"
+                : `${fmt(metrics.winRate)}%`
+            }
+          />
+          <MetricTile
+            label="平均盈利 / 平均亏损"
+            value={fmt(metrics.payoffRatio)}
+          />
+          <MetricTile
+            label="盈利因子"
+            value={fmt(metrics.profitFactor)}
+            sub="无亏损样本时不显示比值"
+          />
+        </div>
+        <div className="mt-4 text-xs text-muted-foreground space-y-1">
+          {coverage.map(r => (
+            <p key={String(r.payload.source)}>
+              {String(r.payload.source)} ·{" "}
+              {r.payload.state === "window_complete"
+                ? "API 可用窗口已同步"
+                : r.payload.state === "error"
+                  ? `读取失败：${String(r.payload.message)}`
+                  : "历史分页未完成"}
+            </p>
+          ))}
+        </div>
+      </Panel>
       <Panel
         title="账户概览"
         note="欧易 · 交易、资金及赚币账户统一估值，单位 USD"
@@ -363,9 +487,21 @@ export default function OkxDashboard() {
             <MetricTile
               key={label}
               label={label}
-              value={unavailable}
+              value={
+                label === "胜率"
+                  ? metrics.winRate == null
+                    ? "待完整平仓样本"
+                    : `${fmt(metrics.winRate)}%`
+                  : label === "盈亏比"
+                    ? fmt(metrics.payoffRatio)
+                    : unavailable
+              }
               valueFont="text"
-              sub="待完整历史核算"
+              sub={
+                label === "胜率" || label === "盈亏比"
+                  ? `${currency} 完整平仓记录`
+                  : "待完整历史核算"
+              }
             />
           ))}
         </div>
@@ -375,6 +511,17 @@ export default function OkxDashboard() {
             仅包含当前凭据对应账户，不自动汇总其他子账户。MAX
             表示已保存的全部数据，不代表开户以来完整历史；账单盈亏不含未实现盈亏变化和完整现货成本核算。
           </p>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <select className="bg-background border rounded px-2 py-1" aria-label="历史归档季度" value={archivePeriod} onChange={e => { setArchivePeriod(e.target.value); setArchiveResult(null); }}>
+              {Array.from({length: (new Date().getUTCFullYear()-2021)*4 + Math.floor(new Date().getUTCMonth()/3)}, (_,i) => `${2021+Math.floor(i/4)}-Q${i%4+1}`).map(period => <option key={period}>{period}</option>)}
+            </select>
+            {[true,false].map(apply => <button key={String(apply)} disabled={archive.isPending} className="pill-tab" onClick={async () => {
+              const [year, quarter] = archivePeriod.split("-");
+              try { setArchiveResult(await archive.mutateAsync({year:Number(year), quarter: quarter as "Q1"|"Q2"|"Q3"|"Q4", apply})); } catch(error) {setMessage(error instanceof Error ? error.message : "归档请求失败");}
+            }}>{apply ? "申请季度归档" : "检查归档结果"}</button>)}
+          </div>
+          <p className="mt-2">早期交易账单可按季度申请（官方归档最早从 2021 年 2 月起）；每次申请受欧易限额约束。此归档仅含交易账户账单，不等于完整账户历史净值。</p>
+          {archiveResult && <p className="mt-2">归档状态：{archiveResult.state} {archiveResult.url && <a className="underline" href={archiveResult.url} target="_blank" rel="noreferrer">下载官方归档</a>}</p>}
           <label className="pill-tab cursor-pointer mt-3 inline-block">
             导入归档账单 JSON
             <input
@@ -412,13 +559,28 @@ export default function OkxDashboard() {
           </p>
         )}
       </Panel>
-      <Panel title="资金流水" note="外部充提与内部划转需要分别核对">
+      <Panel
+        title="资金流水"
+        note="已同步的成功充提，按原币统计；不包含主子账户划转，非完整账户净资金流"
+      >
         <div className="grid grid-cols-3 gap-3">
           {["累计入金", "累计出金", "净入金"].map(label => (
             <MetricTile
               key={label}
               label={label}
-              value="数据不足"
+              value={
+                coverage.some(r => r.payload.source === "deposits") &&
+                coverage.some(r => r.payload.source === "withdrawals")
+                  ? fmt(
+                      label === "累计入金"
+                        ? metrics.deposits
+                        : label === "累计出金"
+                          ? metrics.withdrawals
+                          : metrics.netDeposits
+                    )
+                  : "待同步充提记录"
+              }
+              unit={currency}
               valueFont="text"
             />
           ))}
@@ -430,7 +592,11 @@ export default function OkxDashboard() {
             <MetricTile
               key={label}
               label={label}
-              value="数据不足"
+              value={
+                label === "胜率" && metrics.winRate != null
+                  ? `${fmt(metrics.winRate)}%`
+                  : "待收益核算"
+              }
               valueFont="text"
             />
           ))}
@@ -652,6 +818,38 @@ export default function OkxDashboard() {
             ]}
           />
         )}
+      </Panel>
+      <Panel
+        title="成交明细"
+        note="来自欧易各产品成交接口；数量为交易所原始单位，费用按 feeCcy 原币保留。"
+      >
+        <Table
+          rows={records
+            .filter(
+              r =>
+                r.kind.startsWith("fills:") &&
+                Number(r.payload.fillTime || r.payload.ts) >= start &&
+                Number(r.payload.fillTime || r.payload.ts) <= end
+            )
+            .slice(-200)
+            .reverse()
+            .map(r => ({
+              ...r.payload,
+              time: new Date(
+                Number(r.payload.fillTime || r.payload.ts)
+              ).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" }),
+            }))}
+          columns={[
+            ["time", "成交时间"],
+            ["instId", "品种"],
+            ["side", "方向"],
+            ["fillSz", "数量"],
+            ["fillPx", "成交价"],
+            ["fillPnl", "平仓盈亏"],
+            ["fee", "费用/返佣"],
+            ["feeCcy", "费用币种"],
+          ]}
+        />
       </Panel>
       <Panel
         title="交易记录"

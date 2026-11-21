@@ -40,3 +40,22 @@ it("excludes transfer principal, preserves fee sign and separates currencies", (
   expect(result.daily[0].pnl).toBe(99);
   expect(result.symbols[0].pnl).toBe(99);
 });
+
+import { okxCollectedMetrics } from "../shared/okxAnalytics";
+it("counts successful transfers once and does not double-charge closed-position fees", () => {
+  const result = okxCollectedMetrics([
+    { kind: "deposits", payload: { ccy: "USDT", state: "2", amt: "100" } },
+    { kind: "deposits", payload: { ccy: "USDT", state: "0", amt: "999" } },
+    { kind: "withdrawals", payload: { ccy: "USDT", state: "2", amt: "20" } },
+    { kind: "funding", payload: { ccy: "USDT", balChg: "1000", type: "20" } },
+    { kind: "positions", payload: { ccy: "USDT", type: "2", realizedPnl: "18", fee: "-2" } },
+    { kind: "positions", payload: { ccy: "USDT", type: "3", realizedPnl: "-6" } },
+    { kind: "positions", payload: { ccy: "USDT", type: "1", realizedPnl: "50" } },
+    { kind: "positions", payload: { ccy: "BTC", type: "2", realizedPnl: "3" } },
+  ], "USDT");
+  expect(result.netDeposits).toBe(80);
+  expect(result.closedCount).toBe(2);
+  expect(result.realizedPnl).toBe(12);
+  expect(result.winRate).toBe(50);
+  expect(result.payoffRatio).toBe(3);
+});
