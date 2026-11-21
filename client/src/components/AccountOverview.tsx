@@ -4,7 +4,7 @@ import { useLang } from "@/contexts/LangContext";
 import { Info, RefreshCw } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-function MetricTile({
+export function MetricTile({
   label,
   value,
   unit,

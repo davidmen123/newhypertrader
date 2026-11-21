@@ -33,8 +33,8 @@ function displaySymbol(symbol: string) {
   return baseSymbol || symbol;
 }
 
-function TreemapContent(props: any) {
-  const { x, y, width, height, payload, name, index, rows } = props;
+export function TreemapContent(props: any) {
+  const { x, y, width, height, payload, name, index, rows, unit = "USDC" } = props;
   if (![x, y, width, height].every((value) => Number.isFinite(value)) || width <= 0 || height <= 0) return null;
   const candidate = payload as Partial<PnlBySymbolRow> | undefined;
   const payloadRow = candidate && typeof candidate.symbol === "string" && Number.isFinite(Number(candidate.netPnl))
@@ -55,7 +55,7 @@ function TreemapContent(props: any) {
       {showLabel && row && (
         <>
           <text x={centerX} y={centerY - (height >= 70 ? valueSize * 0.75 : 0)} textAnchor="middle" dominantBaseline="middle" fill="#fff" fontSize={titleSize} fontWeight={400}>{displaySymbol(row.symbol)}</text>
-          {height >= 70 && <text x={centerX} y={centerY + titleSize * 0.85} textAnchor="middle" dominantBaseline="middle" fill="#fff" fontSize={valueSize} fontWeight={300}>{signed(row.netPnl)} USDC</text>}
+          {height >= 70 && <text x={centerX} y={centerY + titleSize * 0.85} textAnchor="middle" dominantBaseline="middle" fill="#fff" fontSize={valueSize} fontWeight={300}>{signed(row.netPnl)} {unit}</text>}
         </>
       )}
     </g>
