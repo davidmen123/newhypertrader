@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { fillEquityGaps } from "@/lib/fillEquityGaps";
 import {
   Line,
   LineChart,
@@ -69,26 +70,7 @@ export default function PolymarketEquity() {
   }, []);
   const points = history.data ?? [];
   const latest = points.at(-1);
-  const chartPoints: Array<{
-    ts: number;
-    equity: number | null;
-    verified: number | null;
-    estimated: boolean;
-  }> = [];
-  for (const point of points) {
-    const previous = chartPoints.at(-1);
-    if (previous && point.ts - previous.ts > 36 * 3600000)
-      chartPoints.push({
-        ts: previous.ts + 1,
-        equity: null,
-        verified: null,
-        estimated: false,
-      });
-    chartPoints.push({
-      ...point,
-      verified: point.estimated ? null : point.equity,
-    });
-  }
+  const chartPoints = fillEquityGaps(points);
   async function fillHistory() {
     setFilling(true);
     cancel.current = false;
@@ -113,10 +95,7 @@ export default function PolymarketEquity() {
         `正在补录 ${day} · 已完成 ${completed} 天 · 未能核验 ${failures} 天`
       );
       try {
-        const result = await backfill.mutateAsync({
-          date: day,
-          allowEstimate: true,
-        });
+        const result = await backfill.mutateAsync({ date: day });
         recordConnectionError(day);
         if (result.ok) completed++;
         else failures++;
@@ -255,11 +234,9 @@ export default function PolymarketEquity() {
                 />
                 <Tooltip
                   labelFormatter={value => date(Number(value))}
-                  formatter={(value: number, _name, item) => [
+                  formatter={(value: number) => [
                     money(value) + " USD",
-                    item.payload?.estimated
-                      ? "估算净值（部分持仓按成本）"
-                      : "账户净值",
+                    "账户净值",
                   ]}
                 />
                 <Line
@@ -267,39 +244,9 @@ export default function PolymarketEquity() {
                   dataKey="equity"
                   stroke="rgb(215 187 114)"
                   strokeWidth={2}
-                  strokeDasharray="4 4"
-                  dot={(props: any) =>
-                    props.payload?.estimated ? (
-                      <circle
-                        key={props.key}
-                        cx={props.cx}
-                        cy={props.cy}
-                        r={3}
-                        fill="rgb(215 187 114)"
-                      />
-                    ) : (
-                      <circle
-                        key={props.key}
-                        cx={props.cx}
-                        cy={props.cy}
-                        r={points.length < 3 ? 3 : 0}
-                      />
-                    )
-                  }
+                  dot={points.length < 3}
                   connectNulls={false}
                   isAnimationActive={false}
-                />
-                <Line
-                  type="linear"
-                  dataKey="verified"
-                  name="已核验"
-                  stroke="rgb(215 187 114)"
-                  strokeWidth={2}
-                  dot={false}
-                  connectNulls={false}
-                  isAnimationActive={false}
-                  legendType="none"
-                  tooltipType="none"
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -309,7 +256,7 @@ export default function PolymarketEquity() {
             {points.length === 1
               ? "已记录首个净值点，后续采集后形成曲线。"
               : ""}
-            圆点及虚线附近包含估算：部分持仓缺少当时价格，按成本估值，可能有偏差。曲线缺口表示数据仍不可用。现金按稳定币面值计，充提会改变曲线。
+            现金按稳定币面值计，充提会改变曲线。
           </p>
         </>
       ) : (

@@ -7,10 +7,7 @@ const TOKENS = [
 
 /** Retrieve a day's position snapshot and its contemporaneous on-chain cash.
  * Throws on missing prices or archive data; never manufacture historical points. */
-export async function historicalPolymarketPoint(
-  date: string,
-  allowEstimate = false
-) {
+export async function historicalPolymarketPoint(date: string) {
   if (
     !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
     new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) !== date
@@ -44,9 +41,7 @@ export async function historicalPolymarketPoint(
     !Number.isFinite(s.value) ||
     s.value < 0 ||
     typeof s.value_by_source?.basis !== "number" ||
-    !Number.isFinite(s.value_by_source.basis) ||
-    s.value_by_source.basis < 0 ||
-    (!allowEstimate && s.value_by_source.basis !== 0)
+    s.value_by_source.basis !== 0
   )
     throw new Error("历史持仓缺少可核对价格或区块，未写入");
   const block = `0x${s.closed_block.toString(16)}`;
@@ -125,6 +120,5 @@ export async function historicalPolymarketPoint(
     cash,
     positions: s.value as number,
     equity: (cash + s.value) as number,
-    estimated: s.value_by_source.basis > 0,
   };
 }
