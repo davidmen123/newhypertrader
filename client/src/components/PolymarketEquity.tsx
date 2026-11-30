@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import {
   Line,
@@ -28,6 +28,10 @@ export default function PolymarketEquity() {
     refetchInterval: 60_000,
   });
   const utils = trpc.useUtils();
+  const backfill = trpc.polymarket.backfill.useMutation();
+  const [progress, setProgress] = useState("");
+  const [filling, setFilling] = useState(false);
+  const cancel = useRef(false);
   const sync = trpc.polymarket.snapshot.useMutation({
     onSuccess: () => utils.polymarket.history.invalidate(),
   });
@@ -40,6 +44,55 @@ export default function PolymarketEquity() {
   }, []);
   const points = history.data ?? [];
   const latest = points.at(-1);
+  const chartPoints: Array<{ ts: number; equity: number | null }> = [];
+  for (const point of points) {
+    const previous = chartPoints.at(-1);
+    if (previous && point.ts - previous.ts > 36 * 3600000)
+      chartPoints.push({ ts: previous.ts + 1, equity: null });
+    chartPoints.push(point);
+  }
+  async function fillHistory() {
+    setFilling(true);
+    cancel.current = false;
+    const present = new Set(
+      points.filter(p => (p.ts + 1) % 86400000 === 0).map(p => new Date(p.ts + 1).toISOString().slice(0, 10))
+    );
+    const start = Date.parse("2026-04-23T00:00:00Z");
+    const today = new Date().toISOString().slice(0, 10);
+    let failures = 0,
+      completed = 0;
+    for (
+      let t = start;
+      new Date(t).toISOString().slice(0, 10) < today && !cancel.current;
+      t += 86400000
+    ) {
+      const day = new Date(t).toISOString().slice(0, 10);
+      const cut = new Date(t + 86400000).toISOString().slice(0, 10);
+      if (present.has(cut)) continue;
+      setProgress(
+        `正在补录 ${day} · 已完成 ${completed} 天 · 未能核验 ${failures} 天`
+      );
+      try {
+        await backfill.mutateAsync({ date: day });
+        completed++;
+        await utils.polymarket.history.invalidate();
+      } catch {
+        failures++;
+      }
+      if (!cancel.current)
+        await new Promise(resolve => setTimeout(resolve, 32000));
+    }
+    setProgress(
+      `补录${cancel.current ? "已暂停" : "已结束"}：新增 ${completed} 天，未能核验 ${failures} 天。`
+    );
+    setFilling(false);
+  }
+  useEffect(
+    () => () => {
+      cancel.current = true;
+    },
+    []
+  );
   return (
     <section className="glass-card p-5 sm:p-8 space-y-5">
       <div className="flex flex-wrap justify-between items-center gap-3">
@@ -54,13 +107,21 @@ export default function PolymarketEquity() {
             BootcampTrader ↗
           </a>
         </div>
-        <button
-          className="pill-tab"
-          onClick={() => sync.mutate()}
-          disabled={sync.isPending}
-        >
-          {sync.isPending ? "更新中…" : "更新净值"}
-        </button>
+        <div className="flex gap-2">
+          <button
+            className="pill-tab"
+            onClick={() => (filling ? (cancel.current = true) : fillHistory())}
+          >
+            {filling ? "暂停补录" : "补录历史"}
+          </button>
+          <button
+            className="pill-tab"
+            onClick={() => sync.mutate()}
+            disabled={sync.isPending}
+          >
+            {sync.isPending ? "更新中…" : "更新净值"}
+          </button>
+        </div>
       </div>
       {latest && (
         <div>
@@ -79,6 +140,11 @@ export default function PolymarketEquity() {
           {latest ? " 当前显示上次成功记录。" : ""}
         </p>
       )}
+      {progress && (
+        <p className="text-xs text-muted-foreground">
+          {progress} 保持页面打开以继续补录。
+        </p>
+      )}
       {points.length > 0 ? (
         <>
           <div
@@ -88,7 +154,7 @@ export default function PolymarketEquity() {
           >
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
-                data={points}
+                data={chartPoints}
                 margin={{ top: 15, right: 12, left: 8, bottom: 10 }}
               >
                 <XAxis
@@ -129,7 +195,7 @@ export default function PolymarketEquity() {
             {points.length === 1
               ? "已记录首个净值点，后续采集后形成曲线。"
               : ""}
-            历史盈亏未混入净值。现金按 pUSD 面值计，充提会改变曲线。
+            曲线缺口表示没有可核验的记录。现金按稳定币面值计，充提会改变曲线。
           </p>
         </>
       ) : (

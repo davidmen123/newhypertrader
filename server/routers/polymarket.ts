@@ -2,6 +2,8 @@ import { sql } from "drizzle-orm";
 import { ownerProcedure, router } from "../_core/trpc.js";
 import { getDb } from "../db.js";
 import { POLYMARKET_WALLET, readPolymarketEquity } from "../polymarket.js";
+import { historicalPolymarketPoint } from "../polymarketHistory.js";
+import { z } from "zod";
 
 async function storage() {
   const db = await getDb();
@@ -25,6 +27,21 @@ export async function snapshotPolymarket() {
 
 export const polymarketRouter = router({
   snapshot: ownerProcedure.mutation(snapshotPolymarket),
+  backfill: ownerProcedure
+    .input(z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }))
+    .mutation(async ({ input }) => {
+      if (
+        input.date < "2026-04-23" ||
+        input.date >= new Date().toISOString().slice(0, 10)
+      )
+        throw new Error("日期超出可补录范围");
+      const point = await historicalPolymarketPoint(input.date);
+      const db = await storage();
+      await db.execute(sql`INSERT INTO polymarket_equity(wallet,hour,ts,cash,positions,equity)
+      VALUES(${POLYMARKET_WALLET},${Math.floor(point.ts / 3600000)},${point.ts},${point.cash},${point.positions},${point.equity})
+      ON CONFLICT(wallet,hour) DO NOTHING`);
+      return point;
+    }),
   history: ownerProcedure.query(async () => {
     const db = await storage();
     const rows = await db.execute(
