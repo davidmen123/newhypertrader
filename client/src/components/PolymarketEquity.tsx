@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { fillEquityGaps } from "@/lib/fillEquityGaps";
+import { monthlyEquity } from "@/lib/monthlyEquity";
 import {
   Line,
   LineChart,
@@ -62,7 +63,14 @@ export default function PolymarketEquity() {
   }, []);
   const points = history.data ?? [];
   const latest = points.at(-1);
-  const chartPoints = fillEquityGaps(points).map(point => ({
+  const filledPoints = fillEquityGaps(points);
+  const months = monthlyEquity(
+    filledPoints,
+    INITIAL_DEPOSIT,
+    "2026-04",
+    Date.now()
+  );
+  const chartPoints = filledPoints.map(point => ({
     ...point,
     value: curveValue(point.equity, mode),
   }));
@@ -175,6 +183,42 @@ export default function PolymarketEquity() {
               : ""}
             现金按稳定币面值计，充提会改变曲线。
           </p>
+          <div className="pt-3 space-y-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <h4 className="text-base font-light">每月收益</h4>
+              <span className="text-xs text-muted-foreground">
+                按 UTC 月末净值计算 · 本月截至最新净值
+              </span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              {months.map(row => (
+                <div
+                  key={row.month}
+                  className="rounded-lg px-4 py-3"
+                  style={{
+                    background: "var(--surface-subtle)",
+                    border: "1px solid var(--panel-border)",
+                  }}
+                >
+                  <div className="text-xs text-muted-foreground">
+                    {row.month}
+                    {row.current ? "（本月）" : ""}
+                  </div>
+                  <div className="num-display mt-2 text-xl">
+                    {row.percent === null
+                      ? "数据不足"
+                      : `${row.percent > 0 ? "+" : ""}${row.percent.toFixed(2)}%`}
+                  </div>
+                  {row.profit !== null && (
+                    <div className="text-xs text-muted-foreground mt-1">
+                      {row.profit > 0 ? "+" : ""}
+                      {money(row.profit)} USD
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
         </>
       ) : (
         <p className="py-16 text-center text-sm text-muted-foreground">
