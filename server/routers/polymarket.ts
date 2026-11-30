@@ -16,6 +16,9 @@ async function storage() {
     wallet text NOT NULL, day text NOT NULL, reason text NOT NULL,
     attempts integer NOT NULL DEFAULT 1, updated_at bigint NOT NULL,
     PRIMARY KEY(wallet, day))`);
+  await db.execute(
+    sql`ALTER TABLE polymarket_equity ADD COLUMN IF NOT EXISTS estimated boolean NOT NULL DEFAULT false`
+  );
   return db;
 }
 
@@ -24,7 +27,7 @@ export async function snapshotPolymarket() {
   const db = await storage();
   await db.execute(sql`INSERT INTO polymarket_equity(wallet,hour,ts,cash,positions,equity)
     VALUES(${POLYMARKET_WALLET},${Math.floor(point.ts / 3600000)},${point.ts},${point.cash},${point.positions},${point.equity})
-    ON CONFLICT(wallet,hour) DO UPDATE SET ts=excluded.ts,cash=excluded.cash,positions=excluded.positions,equity=excluded.equity
+    ON CONFLICT(wallet,hour) DO UPDATE SET ts=excluded.ts,cash=excluded.cash,positions=excluded.positions,equity=excluded.equity,estimated=false
     WHERE polymarket_equity.ts < excluded.ts`);
   return point;
 }
@@ -32,7 +35,12 @@ export async function snapshotPolymarket() {
 export const polymarketRouter = router({
   snapshot: ownerProcedure.mutation(snapshotPolymarket),
   backfill: ownerProcedure
-    .input(z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }))
+    .input(
+      z.object({
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        allowEstimate: z.boolean().optional(),
+      })
+    )
     .mutation(async ({ input }) => {
       if (
         input.date < "2026-04-23" ||
@@ -41,12 +49,15 @@ export const polymarketRouter = router({
         throw new Error("日期超出可补录范围");
       const db = await storage();
       try {
-        const point = await historicalPolymarketPoint(input.date);
+        const point = await historicalPolymarketPoint(
+          input.date,
+          input.allowEstimate === true
+        );
         await db.transaction(async (tx: typeof db) => {
           const inserted =
-            await tx.execute(sql`INSERT INTO polymarket_equity(wallet,hour,ts,cash,positions,equity)
-          VALUES(${POLYMARKET_WALLET},${Math.floor(point.ts / 3600000)},${point.ts},${point.cash},${point.positions},${point.equity})
-          ON CONFLICT(wallet,hour) DO UPDATE SET ts=excluded.ts,cash=excluded.cash,positions=excluded.positions,equity=excluded.equity
+            await tx.execute(sql`INSERT INTO polymarket_equity(wallet,hour,ts,cash,positions,equity,estimated)
+          VALUES(${POLYMARKET_WALLET},${Math.floor(point.ts / 3600000)},${point.ts},${point.cash},${point.positions},${point.equity},${point.estimated})
+          ON CONFLICT(wallet,hour) DO UPDATE SET ts=excluded.ts,cash=excluded.cash,positions=excluded.positions,equity=excluded.equity,estimated=excluded.estimated
           WHERE polymarket_equity.ts=excluded.ts RETURNING ts`);
           if (Array.from(inserted).length === 0)
             throw new Error("该时段已有其他净值记录，未覆盖");
@@ -81,13 +92,14 @@ export const polymarketRouter = router({
   history: ownerProcedure.query(async () => {
     const db = await storage();
     const rows = await db.execute(
-      sql`SELECT ts,cash,positions,equity FROM polymarket_equity WHERE wallet=${POLYMARKET_WALLET} ORDER BY ts ASC`
+      sql`SELECT ts,cash,positions,equity,estimated FROM polymarket_equity WHERE wallet=${POLYMARKET_WALLET} ORDER BY ts ASC`
     );
     return Array.from(rows as Iterable<Record<string, string>>).map(row => ({
       ts: Number(row.ts),
       cash: Number(row.cash),
       positions: Number(row.positions),
       equity: Number(row.equity),
+      estimated: String(row.estimated) === "true",
     }));
   }),
 });
