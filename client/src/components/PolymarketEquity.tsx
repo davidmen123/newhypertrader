@@ -24,6 +24,26 @@ const date = (value: number) =>
     minute: "2-digit",
   });
 const LOCAL_ERRORS_KEY = "polymarket-backfill-connection-errors-v1";
+// Polygon transfer 0x2b424ffa…: USDC.e received by the account on 2026-04-22.
+const INITIAL_DEPOSIT = 999.730035;
+type CurveMode = "equity" | "return" | "nav";
+const MODES: { id: CurveMode; label: string }[] = [
+  { id: "equity", label: "余额净值" },
+  { id: "return", label: "净收益率" },
+  { id: "nav", label: "净值系数" },
+];
+const showCurveValue = (value: number, mode: CurveMode) =>
+  mode === "equity"
+    ? `${money(value)} USD`
+    : mode === "return"
+      ? `${value.toFixed(2)}%`
+      : value.toFixed(4);
+const curveValue = (equity: number, mode: CurveMode) =>
+  mode === "equity"
+    ? equity
+    : mode === "return"
+      ? (equity / INITIAL_DEPOSIT - 1) * 100
+      : equity / INITIAL_DEPOSIT;
 
 export default function PolymarketEquity() {
   const history = trpc.polymarket.history.useQuery(undefined, {
@@ -34,6 +54,7 @@ export default function PolymarketEquity() {
   const errors = trpc.polymarket.backfillErrors.useQuery();
   const [progress, setProgress] = useState("");
   const [filling, setFilling] = useState(false);
+  const [mode, setMode] = useState<CurveMode>("equity");
   const [connectionErrors, setConnectionErrors] = useState<
     Record<string, string>
   >(() => {
@@ -70,7 +91,10 @@ export default function PolymarketEquity() {
   }, []);
   const points = history.data ?? [];
   const latest = points.at(-1);
-  const chartPoints = fillEquityGaps(points);
+  const chartPoints = fillEquityGaps(points).map(point => ({
+    ...point,
+    value: curveValue(point.equity, mode),
+  }));
   async function fillHistory() {
     setFilling(true);
     cancel.current = false;
@@ -156,13 +180,35 @@ export default function PolymarketEquity() {
       {latest && (
         <div>
           <div className="num-display text-4xl">
-            {money(latest.equity)}{" "}
-            <span className="text-base text-muted-foreground">USD</span>
+            {showCurveValue(curveValue(latest.equity, mode), mode)}
           </div>
           <p className="text-xs text-muted-foreground mt-2">
             现金＋持仓估值 · {date(latest.ts)}（北京时间）
           </p>
         </div>
+      )}
+      <div
+        role="group"
+        aria-label="曲线展示形式"
+        className="flex flex-wrap gap-2"
+      >
+        {MODES.map(option => (
+          <button
+            key={option.id}
+            type="button"
+            aria-pressed={mode === option.id}
+            className={`pill-tab ${mode === option.id ? "active" : ""}`}
+            onClick={() => setMode(option.id)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+      {mode !== "equity" && (
+        <p className="text-xs text-muted-foreground">
+          按首次入金 {money(INITIAL_DEPOSIT)} USD
+          且此后无充值或提现的假设计算；如有其他资金流，收益率和净值系数会有偏差。
+        </p>
       )}
       {(sync.error || history.error) && (
         <p role="alert" className="text-sm text-red-500">
@@ -211,7 +257,7 @@ export default function PolymarketEquity() {
           <div
             className="h-72 sm:h-80"
             role="img"
-            aria-label="Polymarket 账户净值历史曲线"
+            aria-label={`Polymarket ${MODES.find(item => item.id === mode)?.label}历史曲线`}
           >
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
@@ -228,20 +274,20 @@ export default function PolymarketEquity() {
                 />
                 <YAxis
                   domain={["auto", "auto"]}
-                  tickFormatter={money}
+                  tickFormatter={value => showCurveValue(value, mode)}
                   width={80}
                   tick={{ fontSize: 11 }}
                 />
                 <Tooltip
                   labelFormatter={value => date(Number(value))}
                   formatter={(value: number) => [
-                    money(value) + " USD",
-                    "账户净值",
+                    showCurveValue(value, mode),
+                    MODES.find(item => item.id === mode)?.label ?? "账户净值",
                   ]}
                 />
                 <Line
                   type="linear"
-                  dataKey="equity"
+                  dataKey="value"
                   stroke="rgb(215 187 114)"
                   strokeWidth={2}
                   dot={points.length < 3}
