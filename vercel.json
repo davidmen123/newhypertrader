@@ -3,6 +3,10 @@
   "buildCommand": "corepack pnpm exec vite build",
   "outputDirectory": "dist/public",
   "functions": {
+    "api/polymarket/snapshot.ts": {
+      "maxDuration": 60,
+      "regions": ["fra1"]
+    },
     "api/trpc/index.ts": {
       "maxDuration": 60,
       "regions": [
@@ -23,6 +27,10 @@
     }
   },
   "crons": [
+    {
+      "path": "/api/polymarket/snapshot",
+      "schedule": "20 0 * * *"
+    },
     {
       "path": "/api/assistant/digest",
       "schedule": "0 1 * * *"

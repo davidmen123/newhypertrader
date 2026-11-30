@@ -6,6 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useTheme } from "@/contexts/ThemeContext";
 import { PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip as RechartsTooltip } from "recharts";
 import OkxDashboard from "@/components/OkxDashboard";
+import PolymarketEquity from "@/components/PolymarketEquity";
 import AccountOverview from "@/components/AccountOverview";
 import CapitalFlows from "@/components/CapitalFlows";
 import DailyPnlCharts from "@/components/DailyPnlCharts";
@@ -722,7 +723,7 @@ function AccountPnlManager() {
     }
   });
 
-  const list = [...(accounts ?? []), { id: "okx:main", label: "欧易账户", address: null }];
+  const list = [...(accounts ?? []), { id: "okx:main", label: "欧易账户", address: null }, { id: "polymarket:bootcamptrader", label: "Polymarket", address: null }];
   // Fall back to the first account whenever the remembered id is gone from the
   // config, so a removed address can't leave the page reading nothing.
   const activeId = list.some((account) => account.id === storedId) ? storedId! : list[0]?.id;
@@ -780,7 +781,7 @@ function AccountPnlManager() {
       {/* Keyed on the account so a switch remounts instead of showing the
           previous account's numbers while the new ones load. */}
       <div key={activeId} className="space-y-5">
-        {activeId === "okx:main" ? <OkxDashboard /> : <>
+        {activeId === "polymarket:bootcamptrader" ? <PolymarketEquity /> : activeId === "okx:main" ? <OkxDashboard /> : <>
         <AccountOverview accountId={activeId} />
         <CapitalFlows accountId={activeId} />
         <AccountRating accountId={activeId} />
