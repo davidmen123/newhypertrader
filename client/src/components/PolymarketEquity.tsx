@@ -22,6 +22,7 @@ const date = (value: number) =>
     hour: "2-digit",
     minute: "2-digit",
   });
+const LOCAL_ERRORS_KEY = "polymarket-backfill-connection-errors-v1";
 
 export default function PolymarketEquity() {
   const history = trpc.polymarket.history.useQuery(undefined, {
@@ -29,8 +30,32 @@ export default function PolymarketEquity() {
   });
   const utils = trpc.useUtils();
   const backfill = trpc.polymarket.backfill.useMutation();
+  const errors = trpc.polymarket.backfillErrors.useQuery();
   const [progress, setProgress] = useState("");
   const [filling, setFilling] = useState(false);
+  const [connectionErrors, setConnectionErrors] = useState<
+    Record<string, string>
+  >(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(LOCAL_ERRORS_KEY) ?? "{}");
+      return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+    } catch {
+      return {};
+    }
+  });
+  function recordConnectionError(day: string, reason?: string) {
+    setConnectionErrors(previous => {
+      const next = { ...previous };
+      if (reason) next[day] = reason;
+      else delete next[day];
+      try {
+        localStorage.setItem(LOCAL_ERRORS_KEY, JSON.stringify(next));
+      } catch {
+        /* Display in this session if storage is unavailable. */
+      }
+      return next;
+    });
+  }
   const cancel = useRef(false);
   const sync = trpc.polymarket.snapshot.useMutation({
     onSuccess: () => utils.polymarket.history.invalidate(),
@@ -55,7 +80,9 @@ export default function PolymarketEquity() {
     setFilling(true);
     cancel.current = false;
     const present = new Set(
-      points.filter(p => (p.ts + 1) % 86400000 === 0).map(p => new Date(p.ts + 1).toISOString().slice(0, 10))
+      points
+        .filter(p => (p.ts + 1) % 86400000 === 0)
+        .map(p => new Date(p.ts + 1).toISOString().slice(0, 10))
     );
     const start = Date.parse("2026-04-23T00:00:00Z");
     const today = new Date().toISOString().slice(0, 10);
@@ -73,12 +100,20 @@ export default function PolymarketEquity() {
         `正在补录 ${day} · 已完成 ${completed} 天 · 未能核验 ${failures} 天`
       );
       try {
-        await backfill.mutateAsync({ date: day });
-        completed++;
-        await utils.polymarket.history.invalidate();
-      } catch {
+        const result = await backfill.mutateAsync({ date: day });
+        recordConnectionError(day);
+        if (result.ok) completed++;
+        else failures++;
+      } catch (error) {
         failures++;
+        recordConnectionError(day, "请求未完成或服务器无法记录错误，请重试");
+        setProgress(
+          `补录 ${day} 时请求失败：${error instanceof Error ? error.message : "网络错误"}。可重新点击补录历史重试。`
+        );
       }
+      // A chart refresh failure is not a failed backfill or an extra attempt.
+      void utils.polymarket.history.invalidate();
+      void utils.polymarket.backfillErrors.invalidate();
       if (!cancel.current)
         await new Promise(resolve => setTimeout(resolve, 32000));
     }
@@ -144,6 +179,37 @@ export default function PolymarketEquity() {
         <p className="text-xs text-muted-foreground">
           {progress} 保持页面打开以继续补录。
         </p>
+      )}
+      {errors.error && (
+        <p role="alert" className="text-sm text-red-500">
+          无法读取失败记录：{errors.error.message}
+        </p>
+      )}
+      {!!Object.keys(connectionErrors).length && (
+        <details className="text-xs text-muted-foreground">
+          <summary>
+            本设备记录的请求失败（{Object.keys(connectionErrors).length} 天）
+          </summary>
+          <ul className="mt-2 space-y-1">
+            {Object.entries(connectionErrors).map(([day, reason]) => (
+              <li key={day}>
+                {day}：{reason}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {!!errors.data?.length && (
+        <details className="text-xs text-muted-foreground">
+          <summary>尚未核验的日期（{errors.data.length} 天）</summary>
+          <ul className="mt-2 space-y-1">
+            {errors.data.map(row => (
+              <li key={row.day}>
+                {row.day}：{row.reason}（尝试 {row.attempts} 次）
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
       {points.length > 0 ? (
         <>

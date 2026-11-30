@@ -21,3 +21,11 @@ it("refuses archive RPC errors", async () => {
   mock(summary, rpc.map(row => row.id === 5 ? { id: 5, error: { message: "archive unavailable" } } : row));
   await expect(historicalPolymarketPoint("2026-04-23")).rejects.toThrow("现金");
 });
+it("reports rate limiting so the date can be retried", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 429 })));
+  await expect(historicalPolymarketPoint("2026-04-23")).rejects.toThrow("限流（429）");
+});
+it("reports a historical position connection failure without exposing the endpoint", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("private endpoint"); }));
+  await expect(historicalPolymarketPoint("2026-04-23")).rejects.toThrow("历史持仓请求超时或网络连接失败");
+});

@@ -13,11 +13,21 @@ export async function historicalPolymarketPoint(date: string) {
     new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) !== date
   )
     throw new Error("日期格式错误");
-  const response = await fetch(
-    `https://data-api.polymarket.com/v2/positions/snapshot?user=${POLYMARKET_WALLET}&date=${date}&limit=1000`,
-    { signal: AbortSignal.timeout(25000) }
-  );
-  if (!response.ok) throw new Error(`历史持仓读取失败 (${response.status})`);
+  let response: Response;
+  try {
+    response = await fetch(
+      `https://data-api.polymarket.com/v2/positions/snapshot?user=${POLYMARKET_WALLET}&date=${date}&limit=1000`,
+      { signal: AbortSignal.timeout(25000) }
+    );
+  } catch {
+    throw new Error("历史持仓请求超时或网络连接失败");
+  }
+  if (!response.ok)
+    throw new Error(
+      response.status === 429
+        ? "历史持仓接口限流（429），请稍后重试"
+        : `历史持仓读取失败（HTTP ${response.status}）`
+    );
   const snapshot = await response.json();
   const s = snapshot?.summary;
   const expectedCut = new Date(Date.parse(`${date}T00:00:00Z`) + 86400000);
@@ -56,16 +66,22 @@ export async function historicalPolymarketPoint(date: string) {
       ],
     },
   ]);
-  const chain = await fetch(rpc, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify([
-      { jsonrpc: "2.0", id: 1, method: "eth_chainId", params: [] },
-      ...params,
-    ]),
-    signal: AbortSignal.timeout(25000),
-  });
-  if (!chain.ok) throw new Error("历史现金读取失败");
+  let chain: Response;
+  try {
+    chain = await fetch(rpc, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify([
+        { jsonrpc: "2.0", id: 1, method: "eth_chainId", params: [] },
+        ...params,
+      ]),
+      signal: AbortSignal.timeout(25000),
+    });
+  } catch {
+    throw new Error("历史现金节点超时或网络连接失败");
+  }
+  if (!chain.ok)
+    throw new Error(`历史现金节点请求失败（HTTP ${chain.status}）`);
   const results = await chain.json();
   if (!Array.isArray(results)) throw new Error("历史现金响应无效");
   const get = (id: number) => {
@@ -76,7 +92,11 @@ export async function historicalPolymarketPoint(date: string) {
       typeof row.result !== "string" ||
       !/^0x[0-9a-f]*$/i.test(row.result)
     )
-      throw new Error("历史现金数据不可用");
+      throw new Error(
+        row?.error
+          ? `历史现金节点返回错误（RPC ${String(row.error.code ?? "未知").slice(0, 20)}）`
+          : "历史现金数据不可用"
+      );
     return row.result;
   };
   if (get(1) !== "0x89") throw new Error("历史现金网络错误");

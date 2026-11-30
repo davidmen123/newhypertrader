@@ -12,6 +12,10 @@ async function storage() {
     wallet text NOT NULL, hour bigint NOT NULL, ts bigint NOT NULL,
     cash numeric NOT NULL, positions numeric NOT NULL, equity numeric NOT NULL,
     PRIMARY KEY(wallet, hour))`);
+  await db.execute(sql`CREATE TABLE IF NOT EXISTS polymarket_backfill_errors (
+    wallet text NOT NULL, day text NOT NULL, reason text NOT NULL,
+    attempts integer NOT NULL DEFAULT 1, updated_at bigint NOT NULL,
+    PRIMARY KEY(wallet, day))`);
   return db;
 }
 
@@ -35,13 +39,45 @@ export const polymarketRouter = router({
         input.date >= new Date().toISOString().slice(0, 10)
       )
         throw new Error("日期超出可补录范围");
-      const point = await historicalPolymarketPoint(input.date);
       const db = await storage();
-      await db.execute(sql`INSERT INTO polymarket_equity(wallet,hour,ts,cash,positions,equity)
-      VALUES(${POLYMARKET_WALLET},${Math.floor(point.ts / 3600000)},${point.ts},${point.cash},${point.positions},${point.equity})
-      ON CONFLICT(wallet,hour) DO NOTHING`);
-      return point;
+      try {
+        const point = await historicalPolymarketPoint(input.date);
+        await db.transaction(async (tx: typeof db) => {
+          const inserted =
+            await tx.execute(sql`INSERT INTO polymarket_equity(wallet,hour,ts,cash,positions,equity)
+          VALUES(${POLYMARKET_WALLET},${Math.floor(point.ts / 3600000)},${point.ts},${point.cash},${point.positions},${point.equity})
+          ON CONFLICT(wallet,hour) DO UPDATE SET ts=excluded.ts,cash=excluded.cash,positions=excluded.positions,equity=excluded.equity
+          WHERE polymarket_equity.ts=excluded.ts RETURNING ts`);
+          if (Array.from(inserted).length === 0)
+            throw new Error("该时段已有其他净值记录，未覆盖");
+          await tx.execute(
+            sql`DELETE FROM polymarket_backfill_errors WHERE wallet=${POLYMARKET_WALLET} AND day=${input.date}`
+          );
+        });
+        return { ok: true as const };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "未知错误";
+        const reason = /^(历史|该时段|日期)/.test(message)
+          ? message.slice(0, 180)
+          : "请求或保存失败，请重试";
+        await db.execute(sql`INSERT INTO polymarket_backfill_errors(wallet,day,reason,attempts,updated_at)
+          VALUES(${POLYMARKET_WALLET},${input.date},${reason},1,${Date.now()})
+          ON CONFLICT(wallet,day) DO UPDATE SET reason=excluded.reason,attempts=polymarket_backfill_errors.attempts+1,updated_at=excluded.updated_at`);
+        return { ok: false as const, reason };
+      }
     }),
+  backfillErrors: ownerProcedure.query(async () => {
+    const db = await storage();
+    const rows = await db.execute(
+      sql`SELECT day,reason,attempts,updated_at FROM polymarket_backfill_errors WHERE wallet=${POLYMARKET_WALLET} ORDER BY day ASC`
+    );
+    return Array.from(rows as Iterable<Record<string, string>>).map(row => ({
+      day: row.day,
+      reason: row.reason,
+      attempts: Number(row.attempts),
+      updatedAt: Number(row.updated_at),
+    }));
+  }),
   history: ownerProcedure.query(async () => {
     const db = await storage();
     const rows = await db.execute(
