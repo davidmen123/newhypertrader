@@ -29,43 +29,62 @@ export async function snapshotPolymarket() {
   return point;
 }
 
+export async function backfillPolymarket(date: string) {
+  const input = { date };
+  if (
+    input.date < "2026-04-23" ||
+    input.date >= new Date().toISOString().slice(0, 10)
+  )
+    throw new Error("日期超出可补录范围");
+  const db = await storage();
+  try {
+    const point = await historicalPolymarketPoint(input.date);
+    await db.transaction(async (tx: typeof db) => {
+      const inserted =
+        await tx.execute(sql`INSERT INTO polymarket_equity(wallet,hour,ts,cash,positions,equity)
+          VALUES(${POLYMARKET_WALLET},${Math.floor(point.ts / 3600000)},${point.ts},${point.cash},${point.positions},${point.equity})
+          ON CONFLICT(wallet,hour) DO UPDATE SET ts=excluded.ts,cash=excluded.cash,positions=excluded.positions,equity=excluded.equity
+          WHERE polymarket_equity.ts=excluded.ts RETURNING ts`);
+      if (Array.from(inserted).length === 0)
+        throw new Error("该时段已有其他净值记录，未覆盖");
+      await tx.execute(
+        sql`DELETE FROM polymarket_backfill_errors WHERE wallet=${POLYMARKET_WALLET} AND day=${input.date}`
+      );
+    });
+    return { ok: true as const };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "未知错误";
+    const reason = /^(历史|该时段|日期)/.test(message)
+      ? message.slice(0, 180)
+      : "请求或保存失败，请重试";
+    await db.execute(sql`INSERT INTO polymarket_backfill_errors(wallet,day,reason,attempts,updated_at)
+          VALUES(${POLYMARKET_WALLET},${input.date},${reason},1,${Date.now()})
+          ON CONFLICT(wallet,day) DO UPDATE SET reason=excluded.reason,attempts=polymarket_backfill_errors.attempts+1,updated_at=excluded.updated_at`);
+    return { ok: false as const, reason };
+  }
+}
+
+export async function ensurePreviousPolymarketMonthEnd(now = Date.now()) {
+  const current = new Date(now);
+  const cut = Date.UTC(current.getUTCFullYear(), current.getUTCMonth(), 1);
+  const day = new Date(cut - 1).toISOString().slice(0, 10);
+  if (day < "2026-04-23") return { ok: true as const, skipped: true };
+  const db = await storage();
+  const existing = await db.execute(
+    sql`SELECT 1 FROM polymarket_equity WHERE wallet=${POLYMARKET_WALLET} AND ts=${cut - 1} LIMIT 1`
+  );
+  if (Array.from(existing).length) return { ok: true as const, skipped: true };
+  return backfillPolymarket(day);
+}
+
 export const polymarketRouter = router({
   snapshot: ownerProcedure.mutation(snapshotPolymarket),
   backfill: ownerProcedure
     .input(z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }))
-    .mutation(async ({ input }) => {
-      if (
-        input.date < "2026-04-23" ||
-        input.date >= new Date().toISOString().slice(0, 10)
-      )
-        throw new Error("日期超出可补录范围");
-      const db = await storage();
-      try {
-        const point = await historicalPolymarketPoint(input.date);
-        await db.transaction(async (tx: typeof db) => {
-          const inserted =
-            await tx.execute(sql`INSERT INTO polymarket_equity(wallet,hour,ts,cash,positions,equity)
-          VALUES(${POLYMARKET_WALLET},${Math.floor(point.ts / 3600000)},${point.ts},${point.cash},${point.positions},${point.equity})
-          ON CONFLICT(wallet,hour) DO UPDATE SET ts=excluded.ts,cash=excluded.cash,positions=excluded.positions,equity=excluded.equity
-          WHERE polymarket_equity.ts=excluded.ts RETURNING ts`);
-          if (Array.from(inserted).length === 0)
-            throw new Error("该时段已有其他净值记录，未覆盖");
-          await tx.execute(
-            sql`DELETE FROM polymarket_backfill_errors WHERE wallet=${POLYMARKET_WALLET} AND day=${input.date}`
-          );
-        });
-        return { ok: true as const };
-      } catch (error) {
-        const message = error instanceof Error ? error.message : "未知错误";
-        const reason = /^(历史|该时段|日期)/.test(message)
-          ? message.slice(0, 180)
-          : "请求或保存失败，请重试";
-        await db.execute(sql`INSERT INTO polymarket_backfill_errors(wallet,day,reason,attempts,updated_at)
-          VALUES(${POLYMARKET_WALLET},${input.date},${reason},1,${Date.now()})
-          ON CONFLICT(wallet,day) DO UPDATE SET reason=excluded.reason,attempts=polymarket_backfill_errors.attempts+1,updated_at=excluded.updated_at`);
-        return { ok: false as const, reason };
-      }
-    }),
+    .mutation(({ input }) => backfillPolymarket(input.date)),
+  ensureMonthEnd: ownerProcedure.mutation(() =>
+    ensurePreviousPolymarketMonthEnd()
+  ),
   backfillErrors: ownerProcedure.query(async () => {
     const db = await storage();
     const rows = await db.execute(

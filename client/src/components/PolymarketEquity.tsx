@@ -51,6 +51,13 @@ export default function PolymarketEquity() {
   });
   const utils = trpc.useUtils();
   const [mode, setMode] = useState<CurveMode>("equity");
+  const ensureMonthEnd = trpc.polymarket.ensureMonthEnd.useMutation({
+    onSuccess: result => {
+      if (result.ok && !("skipped" in result))
+        void utils.polymarket.history.invalidate();
+    },
+  });
+  const checkedMonthEnd = useRef(false);
   const sync = trpc.polymarket.snapshot.useMutation({
     onSuccess: () => utils.polymarket.history.invalidate(),
   });
@@ -62,6 +69,14 @@ export default function PolymarketEquity() {
     }
   }, []);
   const points = history.data ?? [];
+  useEffect(() => {
+    if (!history.isSuccess || checkedMonthEnd.current) return;
+    const now = new Date();
+    const cut = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+    if (cut <= Date.UTC(2026, 3, 23)) return;
+    checkedMonthEnd.current = true;
+    if (!points.some(point => point.ts === cut - 1)) ensureMonthEnd.mutate();
+  }, [history.isSuccess]);
   const latest = points.at(-1);
   const filledPoints = fillEquityGaps(points);
   const months = monthlyEquity(

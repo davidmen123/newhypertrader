@@ -29,7 +29,7 @@
   "crons": [
     {
       "path": "/api/polymarket/snapshot",
-      "schedule": "20 0 * * *"
+      "schedule": "20 1 * * *"
     },
     {
       "path": "/api/assistant/digest",

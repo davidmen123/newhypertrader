@@ -1,5 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
-import { snapshotPolymarket } from "../../server/routers/polymarket.js";
+import {
+  ensurePreviousPolymarketMonthEnd,
+  snapshotPolymarket,
+} from "../../server/routers/polymarket.js";
 
 export default async function handler(req: any, res: any) {
   const secret = process.env.CRON_SECRET;
@@ -14,6 +17,11 @@ export default async function handler(req: any, res: any) {
   }
   try {
     await snapshotPolymarket();
+    const historical = await ensurePreviousPolymarketMonthEnd();
+    if (!historical.ok)
+      return res
+        .status(502)
+        .json({ ok: false, error: "Monthly snapshot failed" });
     return res.status(200).json({ ok: true });
   } catch {
     return res

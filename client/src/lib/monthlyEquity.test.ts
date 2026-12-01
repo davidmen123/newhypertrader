@@ -32,3 +32,12 @@ it("does not fabricate a month-end when the point is missing", () => {
   expect(rows[0].percent).toBeNull();
   expect(rows[1].percent).toBeNull();
 });
+it("restores November and December returns when the exact November month-end arrives", () => {
+  const now = t("2026-12-01T02:00:00Z");
+  const october = { ts: t("2026-10-31T23:59:59.999Z"), equity: 1100 };
+  const november = { ts: t("2026-11-30T23:59:59.999Z"), equity: 1200 };
+  const december = { ts: t("2026-12-01T01:20:00Z"), equity: 1212 };
+  const rows = monthlyEquity([october, november, december], 1000, "2026-10", now);
+  expect(rows[1].percent).toBeCloseTo(100 / 1100 * 100);
+  expect(rows[2].percent).toBeCloseTo(1);
+});
