@@ -120,6 +120,31 @@ export default function PolymarketEquity() {
   const domain: [number, number] = [minValue - padding, maxValue + padding];
   const zeroOffset =
     maxValue <= 0 ? 0 : minValue >= 0 ? 1 : maxValue / (maxValue - minValue);
+  const dottedPoints = visiblePoints.flatMap((point, i) => {
+    const prev = visiblePoints[i - 1];
+    const crossing =
+      mode === "return" && prev && prev.value * point.value < 0
+        ? [
+            {
+              ts:
+                prev.ts +
+                ((point.ts - prev.ts) * Math.abs(prev.value)) /
+                  (Math.abs(prev.value) + Math.abs(point.value)),
+              value: 0,
+              positive: 0,
+              negative: 0,
+            },
+          ]
+        : [];
+    return [
+      ...crossing,
+      {
+        ...point,
+        positive: Math.max(point.value, 0),
+        negative: Math.min(point.value, 0),
+      },
+    ];
+  });
   return (
     <section className="glass-card p-5 sm:p-8 space-y-5">
       <div className="flex flex-wrap justify-between items-center gap-3">
@@ -198,7 +223,7 @@ export default function PolymarketEquity() {
           >
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart
-                data={visiblePoints}
+                data={dottedPoints}
                 margin={{ top: 15, right: 12, left: 8, bottom: 10 }}
               >
                 <defs>
@@ -237,6 +262,20 @@ export default function PolymarketEquity() {
                       cy="2"
                       r="0.9"
                       fill="#26bd66"
+                      fillOpacity="0.65"
+                    />
+                  </pattern>
+                  <pattern
+                    id="polyLossDots"
+                    width="8"
+                    height="8"
+                    patternUnits="userSpaceOnUse"
+                  >
+                    <circle
+                      cx="2"
+                      cy="2"
+                      r="0.9"
+                      fill="#e24b4b"
                       fillOpacity="0.65"
                     />
                   </pattern>
@@ -284,12 +323,7 @@ export default function PolymarketEquity() {
                     mode === "return" ? "url(#polyReturnColor)" : "#26bd66"
                   }
                   strokeWidth={3}
-                  fill={
-                    mode === "return" && minValue < 0
-                      ? "url(#polyReturnColor)"
-                      : "url(#polyEquityDots)"
-                  }
-                  fillOpacity={mode === "return" && minValue < 0 ? 0.14 : 1}
+                  fill={mode === "return" ? "none" : "url(#polyEquityDots)"}
                   baseValue={mode === "return" ? 0 : "dataMin"}
                   dot={visiblePoints.length < 2}
                   activeDot={{ r: 5, strokeWidth: 2, fill: "#26bd66" }}
@@ -299,6 +333,28 @@ export default function PolymarketEquity() {
                   connectNulls={false}
                   isAnimationActive={false}
                 />
+                {mode === "return" && (
+                  <Area
+                    type="linear"
+                    dataKey="positive"
+                    stroke="none"
+                    fill="url(#polyEquityDots)"
+                    baseValue={0}
+                    isAnimationActive={false}
+                    tooltipType="none"
+                  />
+                )}
+                {mode === "return" && (
+                  <Area
+                    type="linear"
+                    dataKey="negative"
+                    stroke="none"
+                    fill="url(#polyLossDots)"
+                    baseValue={0}
+                    isAnimationActive={false}
+                    tooltipType="none"
+                  />
+                )}
               </AreaChart>
             </ResponsiveContainer>
           </div>
