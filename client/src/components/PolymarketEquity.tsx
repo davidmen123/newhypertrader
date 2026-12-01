@@ -3,8 +3,8 @@ import { trpc } from "@/lib/trpc";
 import { fillEquityGaps } from "@/lib/fillEquityGaps";
 import { monthlyEquity } from "@/lib/monthlyEquity";
 import {
-  Line,
-  LineChart,
+  Area,
+  AreaChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -51,6 +51,7 @@ export default function PolymarketEquity() {
   });
   const utils = trpc.useUtils();
   const [mode, setMode] = useState<CurveMode>("equity");
+  const [period, setPeriod] = useState<number | null>(null);
   const ensureMonthEnd = trpc.polymarket.ensureMonthEnd.useMutation({
     onSuccess: result => {
       if (result.ok && !("skipped" in result))
@@ -89,6 +90,10 @@ export default function PolymarketEquity() {
     ...point,
     value: curveValue(point.equity, mode),
   }));
+  const visiblePoints =
+    period === null
+      ? chartPoints
+      : chartPoints.filter(point => point.ts >= Date.now() - period * 86400000);
   return (
     <section className="glass-card p-5 sm:p-8 space-y-5">
       <div className="flex flex-wrap justify-between items-center gap-3">
@@ -154,10 +159,40 @@ export default function PolymarketEquity() {
             aria-label={`Polymarket ${MODES.find(item => item.id === mode)?.label}历史曲线`}
           >
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart
-                data={chartPoints}
+              <AreaChart
+                data={visiblePoints}
                 margin={{ top: 15, right: 12, left: 8, bottom: 10 }}
               >
+                <defs>
+                  <linearGradient
+                    id="polyEquityGlow"
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop offset="0%" stopColor="#26bd66" stopOpacity={0.27} />
+                    <stop
+                      offset="100%"
+                      stopColor="#26bd66"
+                      stopOpacity={0.02}
+                    />
+                  </linearGradient>
+                  <pattern
+                    id="polyEquityDots"
+                    width="8"
+                    height="8"
+                    patternUnits="userSpaceOnUse"
+                  >
+                    <circle
+                      cx="2"
+                      cy="2"
+                      r="0.9"
+                      fill="#26bd66"
+                      fillOpacity="0.65"
+                    />
+                  </pattern>
+                </defs>
                 <XAxis
                   dataKey="ts"
                   type="number"
@@ -179,18 +214,60 @@ export default function PolymarketEquity() {
                     MODES.find(item => item.id === mode)?.label ?? "账户净值",
                   ]}
                 />
-                <Line
+                <Area
                   type="linear"
                   dataKey="value"
-                  stroke="rgb(215 187 114)"
-                  strokeWidth={2}
-                  dot={points.length < 3}
+                  stroke="none"
+                  fill="url(#polyEquityGlow)"
+                  isAnimationActive={false}
+                  tooltipType="none"
+                />
+                <Area
+                  type="linear"
+                  dataKey="value"
+                  stroke="#26bd66"
+                  strokeWidth={3}
+                  fill="url(#polyEquityDots)"
+                  dot={visiblePoints.length < 2}
+                  activeDot={{ r: 5, strokeWidth: 2, fill: "#26bd66" }}
+                  style={{
+                    filter: "drop-shadow(0 0 8px rgba(38,189,102,.35))",
+                  }}
                   connectNulls={false}
                   isAnimationActive={false}
                 />
-              </LineChart>
+              </AreaChart>
             </ResponsiveContainer>
           </div>
+          <div
+            role="group"
+            aria-label="曲线时间范围"
+            className="flex flex-wrap gap-2"
+          >
+            {[
+              { label: "1日", days: 1 },
+              { label: "1周", days: 7 },
+              { label: "1月", days: 30 },
+              { label: "半年", days: 180 },
+              { label: "1年", days: 365 },
+              { label: "全部", days: null },
+            ].map(item => (
+              <button
+                key={item.label}
+                type="button"
+                className={`pill-tab ${period === item.days ? "active" : ""}`}
+                aria-pressed={period === item.days}
+                onClick={() => setPeriod(item.days)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          {visiblePoints.length === 0 && (
+            <p className="text-center text-sm text-muted-foreground">
+              该时间范围暂无净值记录
+            </p>
+          )}
           <p className="text-xs text-muted-foreground">
             从 {date(points[0].ts)} 开始记录。
             {points.length === 1
