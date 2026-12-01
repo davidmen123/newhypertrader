@@ -108,6 +108,18 @@ export default function PolymarketEquity() {
       : latest
         ? curveValue(latest.equity, mode)
         : null;
+  const values = visiblePoints
+    .map(point => point.value)
+    .filter(Number.isFinite);
+  const minValue = values.length ? Math.min(...values) : 0;
+  const maxValue = values.length ? Math.max(...values) : 1;
+  const padding = Math.max(
+    (maxValue - minValue) * 0.04,
+    mode === "return" ? 0.05 : 0.01
+  );
+  const domain: [number, number] = [minValue - padding, maxValue + padding];
+  const zeroOffset =
+    maxValue <= 0 ? 0 : minValue >= 0 ? 1 : maxValue / (maxValue - minValue);
   return (
     <section className="glass-card p-5 sm:p-8 space-y-5">
       <div className="flex flex-wrap justify-between items-center gap-3">
@@ -134,7 +146,14 @@ export default function PolymarketEquity() {
       </div>
       {latest && (
         <div>
-          <div className="num-display text-4xl">
+          <div
+            className="num-display text-4xl"
+            style={
+              mode === "return" && displayedValue !== null
+                ? { color: displayedValue < 0 ? "#e24b4b" : "#26bd66" }
+                : undefined
+            }
+          >
             {displayedValue === null
               ? "数据不足"
               : showCurveValue(displayedValue, mode)}
@@ -184,6 +203,16 @@ export default function PolymarketEquity() {
               >
                 <defs>
                   <linearGradient
+                    id="polyReturnColor"
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop offset={zeroOffset} stopColor="#26bd66" />
+                    <stop offset={zeroOffset} stopColor="#e24b4b" />
+                  </linearGradient>
+                  <linearGradient
                     id="polyEquityGlow"
                     x1="0"
                     y1="0"
@@ -221,7 +250,8 @@ export default function PolymarketEquity() {
                   tick={{ fontSize: 11 }}
                 />
                 <YAxis
-                  domain={["auto", "auto"]}
+                  domain={domain}
+                  allowDataOverflow
                   tickFormatter={value => showCurveValue(value, mode)}
                   width={80}
                   tick={{ fontSize: 11 }}
@@ -237,16 +267,30 @@ export default function PolymarketEquity() {
                   type="linear"
                   dataKey="value"
                   stroke="none"
-                  fill="url(#polyEquityGlow)"
+                  fill={
+                    mode === "return"
+                      ? "url(#polyReturnColor)"
+                      : "url(#polyEquityGlow)"
+                  }
+                  fillOpacity={mode === "return" ? 0.14 : 1}
+                  baseValue={mode === "return" ? 0 : "dataMin"}
                   isAnimationActive={false}
                   tooltipType="none"
                 />
                 <Area
                   type="linear"
                   dataKey="value"
-                  stroke="#26bd66"
+                  stroke={
+                    mode === "return" ? "url(#polyReturnColor)" : "#26bd66"
+                  }
                   strokeWidth={3}
-                  fill="url(#polyEquityDots)"
+                  fill={
+                    mode === "return" && minValue < 0
+                      ? "url(#polyReturnColor)"
+                      : "url(#polyEquityDots)"
+                  }
+                  fillOpacity={mode === "return" && minValue < 0 ? 0.14 : 1}
+                  baseValue={mode === "return" ? 0 : "dataMin"}
                   dot={visiblePoints.length < 2}
                   activeDot={{ r: 5, strokeWidth: 2, fill: "#26bd66" }}
                   style={{
