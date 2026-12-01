@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { fillEquityGaps } from "@/lib/fillEquityGaps";
 import { monthlyEquity } from "@/lib/monthlyEquity";
+import { periodReturn } from "@/lib/periodReturn";
 import {
   Area,
   AreaChart,
@@ -90,10 +91,23 @@ export default function PolymarketEquity() {
     ...point,
     value: curveValue(point.equity, mode),
   }));
-  const visiblePoints =
-    period === null
+  const selectedReturn =
+    period !== null && mode === "return"
+      ? periodReturn(points, Date.now() - period * 86400000)
+      : null;
+  const visiblePoints = selectedReturn
+    ? selectedReturn.points
+    : period === null
       ? chartPoints
       : chartPoints.filter(point => point.ts >= Date.now() - period * 86400000);
+  const displayedValue =
+    mode === "return" && period !== null
+      ? selectedReturn?.points.length && selectedReturn.points.length > 1
+        ? selectedReturn.points.at(-1)!.value
+        : null
+      : latest
+        ? curveValue(latest.equity, mode)
+        : null;
   return (
     <section className="glass-card p-5 sm:p-8 space-y-5">
       <div className="flex flex-wrap justify-between items-center gap-3">
@@ -121,10 +135,15 @@ export default function PolymarketEquity() {
       {latest && (
         <div>
           <div className="num-display text-4xl">
-            {showCurveValue(curveValue(latest.equity, mode), mode)}
+            {displayedValue === null
+              ? "数据不足"
+              : showCurveValue(displayedValue, mode)}
           </div>
           <p className="text-xs text-muted-foreground mt-2">
-            现金＋持仓估值 · {date(latest.ts)}（北京时间）
+            {selectedReturn?.baseline
+              ? `收益起点 ${date(selectedReturn.baseline.ts)} · `
+              : "现金＋持仓估值 · "}
+            {date(latest.ts)}（北京时间）
           </p>
         </div>
       )}
