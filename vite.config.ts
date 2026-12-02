@@ -182,7 +182,7 @@ export default defineConfig({
     ],
     fs: {
       strict: true,
-      deny: ["**/.*"],
+      deny: ["**/.*", "**/private-courses/**"],
     },
   },
 });

@@ -14,7 +14,8 @@ import PositionCalculator from "@/components/PositionCalculator";
 import Changelog from "@/components/Changelog";
 import { useLang } from "@/contexts/LangContext";
 import { useTheme } from "@/contexts/ThemeContext";
-import { ChevronDown, Moon, Sun } from "lucide-react";
+import { ChevronDown, Moon, Sun, BookOpen } from "lucide-react";
+import { Link } from "wouter";
 
 interface CollapsibleSectionProps {
   label: string;
@@ -77,7 +78,6 @@ export default function Home() {
   useEffect(() => {
     incrementMutation.mutateAsync().catch(() => { /* silently ignore */ });
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Match the zh kicker's width to the hero title width by measuring natural
@@ -185,6 +185,12 @@ export default function Home() {
                 </button>
               </div>
             </div>
+
+            <nav aria-label={lang === "zh" ? "网站导航" : "Site navigation"} className="flex justify-end -mt-4 sm:-mt-5">
+              <Link href="/courses" className="inline-flex items-center gap-2 text-xs hover:opacity-75 transition-opacity" style={{ color: "rgb(185 151 77)" }}>
+                <BookOpen size={14} />{lang === "zh" ? "课程中心" : "Courses"}
+              </Link>
+            </nav>
 
             <div>
               {lang === "zh" && (

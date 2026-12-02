@@ -7,7 +7,8 @@ import { useTheme } from "@/contexts/ThemeContext";
 // Shared wrapper for the secondary content pages (FAQ) so they match the
 // homepage: same background, a minimal header that links back home, the
 // theme/language toggles, and the disclaimer footer.
-export default function PageShell({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
+export default function PageShell({ title, subtitle, children, wide = false }: { title: string; subtitle?: string; children: ReactNode; wide?: boolean }) {
+  const widthClass = wide ? "max-w-6xl" : "max-w-4xl";
   const { lang, setLang } = useLang();
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "dark";
@@ -23,7 +24,7 @@ export default function PageShell({ title, subtitle, children }: { title: string
   return (
     <div className="min-h-screen text-foreground" style={{ background: pageBackground }}>
       <header className="px-4 sm:px-12 pt-7 sm:pt-10 pb-6">
-        <div className="max-w-4xl mx-auto">
+        <div className={`${widthClass} mx-auto`}>
           <div className="flex items-center justify-between gap-4">
             <Link
               href="/"
@@ -83,11 +84,11 @@ export default function PageShell({ title, subtitle, children }: { title: string
       </header>
 
       <main className="px-4 sm:px-12 pb-16">
-        <div className="max-w-4xl mx-auto">{children}</div>
+        <div className={`${widthClass} mx-auto`}>{children}</div>
       </main>
 
       <footer className="px-4 sm:px-12 py-5" style={{ borderTop: `1px solid ${panelBorder}` }}>
-        <div className="max-w-4xl mx-auto flex flex-col gap-3">
+        <div className={`${widthClass} mx-auto flex flex-col gap-3`}>
           <div
             className="rounded-lg px-4 py-3"
             style={{ background: panelBackground, border: `1px solid ${panelBorder}`, color: subtleTextColor, fontSize: "0.68rem", lineHeight: 1.7 }}

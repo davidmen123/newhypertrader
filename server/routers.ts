@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { coursesRouter } from "./routers/courses.js";
 import { COOKIE_NAME } from "../shared/const.js";
 import { getSessionCookieOptions } from "./_core/cookies.js";
 import { systemRouter } from "./_core/systemRouter.js";
@@ -50,6 +51,7 @@ function maskIp(ip: string): string {
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
+  courses: coursesRouter,
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
     // Lets the back office check a key before it starts rendering. Succeeding is

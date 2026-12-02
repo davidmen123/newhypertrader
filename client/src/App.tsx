@@ -13,6 +13,7 @@ import Deribit from "./pages/Deribit";
 import Analytics from "./pages/Analytics";
 import Faq from "./pages/Faq";
 import About from "./pages/About";
+import Courses from "./pages/Courses";
 import SidebarDemo from "./pages/SidebarDemo";
 import { trpc } from "@/lib/trpc";
 
@@ -21,6 +22,7 @@ function Router() {
     <Switch>
       <Route path={"/"} component={Home} />
       <Route path={"/deribit"} component={Deribit} />
+      <Route path={"/courses"} component={Courses} />
       <Route path={"/faq"} component={Faq} />
       {/* Unlisted: reachable only via direct URL, no homepage/nav link. */}
       <Route path={"/about"} component={About} />
