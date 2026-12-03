@@ -303,7 +303,7 @@ export default function Courses() {
               <BookOpen size={15} /> 会员学习空间
             </div>
             <h2 className="text-2xl font-light leading-relaxed mb-4">
-              交易认知与实战
+              从混乱到规则的交易概率体系课
             </h2>
             <p className="text-sm text-muted-foreground leading-8">
               从第一节开始，按自己的节奏学习。视频课程与学习记录，集中在这里。

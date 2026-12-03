@@ -11,7 +11,7 @@ const lessonId = z.string().regex(/^\d{2,6}$/);
 export const coursesRouter = router({
   members: courseMembersRouter,
   catalog: courseProcedure.query(() => ({
-    title: "交易认知与实战",
+    title: "从混乱到规则的交易概率体系课",
     subtitle: "建立概率思维，形成自己的交易体系。",
     lessons: lessons.map(lessonSummary),
   })),
