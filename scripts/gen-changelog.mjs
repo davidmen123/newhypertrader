@@ -214,6 +214,12 @@ function build() {
         zh: "个人助手新增股票与合约箱体扫描模式",
         en: "Added stock and futures consolidation scan modes to the personal assistant",
       },
+      {
+        version: "1.66.0",
+        date: "2026-12-03",
+        zh: "课程中心会员邮箱登录上线",
+        en: "Launched member email login in the course center",
+      },
     ].reverse();
   }
 

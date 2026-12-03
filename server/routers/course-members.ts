@@ -1,0 +1,245 @@
+import { TRPCError } from "@trpc/server";
+import { z } from "zod";
+import { publicProcedure, router } from "../_core/trpc.js";
+import {
+  courseAdminProcedure,
+  memberProcedure,
+} from "../courses/procedures.js";
+import {
+  SupabaseResponseError,
+  memberAuthEnabled,
+  restPath,
+  supabaseRequest,
+} from "../courses/supabase.js";
+import {
+  type CourseMember,
+  audit,
+  findMember,
+  grantMember,
+  isActiveMember,
+  normalizeEmail,
+  publicMember,
+  rateLimit,
+} from "../courses/members.js";
+import {
+  type AuthSession,
+  courseCookies,
+  requestIp,
+  requireCourseMember,
+  requireCourseOrigin,
+  writeCourseSession,
+} from "../courses/member-session.js";
+import { lessons } from "../courses/catalog.js";
+const email = z.string().trim().email().max(254).transform(normalizeEmail);
+const expiration = z
+  .string()
+  .datetime()
+  .nullable()
+  .refine(v => !v || Date.parse(v) > Date.now(), "有效期必须晚于当前时间");
+const authProcedure = publicProcedure.use(({ ctx, next }) => {
+  ctx.res.setHeader("Cache-Control", "private, no-store");
+  if (!memberAuthEnabled())
+    throw new TRPCError({
+      code: "PRECONDITION_FAILED",
+      message: "邮箱登录尚未启用",
+    });
+  requireCourseOrigin(ctx);
+  return next({ ctx });
+});
+export const courseMembersRouter = router({
+  status: publicProcedure.query(async ({ ctx }) => {
+    ctx.res.setHeader("Cache-Control", "private, no-store");
+    if (!memberAuthEnabled()) return { mode: "preview" as const, member: null };
+    try {
+      return {
+        mode: "email" as const,
+        member: publicMember(await requireCourseMember(ctx)),
+      };
+    } catch (error) {
+      if (
+        error instanceof TRPCError &&
+        ["UNAUTHORIZED", "FORBIDDEN"].includes(error.code)
+      )
+        return { mode: "email" as const, member: null };
+      throw error;
+    }
+  }),
+  sendCode: authProcedure
+    .input(z.object({ email }))
+    .mutation(async ({ ctx, input }) => {
+      await rateLimit("send-ip", requestIp(ctx), 600, 10);
+      await rateLimit("send-email", input.email, 60, 1);
+      const member = await findMember("email", input.email);
+      if (isActiveMember(member)) {
+        try {
+          await supabaseRequest("/auth/v1/otp", {
+            method: "POST",
+            body: { email: input.email, create_user: false },
+          });
+        } catch (error) {
+          if (error instanceof SupabaseResponseError)
+            throw new TRPCError({
+              code: "SERVICE_UNAVAILABLE",
+              message: "验证码暂时无法发送，请联系管理员检查邮件配置",
+            });
+          throw error;
+        }
+      }
+      return {
+        message: "如该邮箱已获授权，验证码将发送至邮箱。请同时检查垃圾邮件。",
+      };
+    }),
+  verifyCode: authProcedure
+    .input(z.object({ email, code: z.string().regex(/^\d{6}$/) }))
+    .mutation(async ({ ctx, input }) => {
+      await rateLimit("verify-ip", requestIp(ctx), 600, 30);
+      await rateLimit("verify-email", input.email, 600, 5);
+      const member = await findMember("email", input.email);
+      const invalid = () =>
+        new TRPCError({
+          code: "UNAUTHORIZED",
+          message: "验证码无效、已过期或邮箱未获授权",
+        });
+      if (!isActiveMember(member)) throw invalid();
+      let session: AuthSession;
+      try {
+        session = await supabaseRequest<AuthSession>("/auth/v1/verify", {
+          method: "POST",
+          body: { email: input.email, token: input.code, type: "email" },
+        });
+      } catch (error) {
+        if (error instanceof SupabaseResponseError) throw invalid();
+        throw error;
+      }
+      if (
+        session.user.id !== member.auth_user_id ||
+        normalizeEmail(session.user.email ?? "") !== input.email ||
+        !session.user.email_confirmed_at
+      )
+        throw invalid();
+      const fresh = await findMember("auth_user_id", session.user.id);
+      if (!isActiveMember(fresh) || fresh.email !== input.email)
+        throw invalid();
+      writeCourseSession(ctx, session);
+      return publicMember(fresh);
+    }),
+  logout: authProcedure.mutation(async ({ ctx }) => {
+    const { access } = courseCookies(ctx);
+    writeCourseSession(ctx, null);
+    if (access) {
+      try {
+        await supabaseRequest("/auth/v1/logout?scope=local", {
+          method: "POST",
+          token: access,
+        });
+      } catch {
+        /* Local cookies are cleared even if the remote session has expired. */
+      }
+    }
+    return { ok: true };
+  }),
+  list: courseAdminProcedure.query(() =>
+    supabaseRequest<CourseMember[]>(
+      restPath("course_members", {
+        select: "*",
+        order: "created_at.desc",
+        limit: "1000",
+      }),
+      { admin: true }
+    )
+  ),
+  grant: courseAdminProcedure
+    .input(
+      z.object({
+        emails: z.array(email).min(1).max(5),
+        expiresAt: expiration,
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const results: { email: string; ok: boolean; message?: string }[] = [];
+      for (const address of Array.from(new Set(input.emails))) {
+        try {
+          await grantMember(address, input.expiresAt, ctx.courseMember);
+          results.push({ email: address, ok: true });
+        } catch {
+          results.push({
+            email: address,
+            ok: false,
+            message: "授权失败，请检查邮箱或管理员身份后重试",
+          });
+        }
+      }
+      return results;
+    }),
+  revoke: courseAdminProcedure
+    .input(z.object({ id: z.string().uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      // Role predicate also prevents a concurrent change from revoking an administrator.
+      const rows = await supabaseRequest<CourseMember[]>(
+        restPath("course_members", { id: `eq.${input.id}`, role: "eq.member" }),
+        {
+          admin: true,
+          method: "PATCH",
+          prefer: "return=representation",
+          body: { revoked_at: new Date().toISOString() },
+        }
+      );
+      if (!rows[0])
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "学员不存在或不能撤销管理员",
+        });
+      await audit(
+        ctx.courseMember.auth_user_id,
+        "membership_revoked",
+        input.id
+      );
+      return { ok: true };
+    }),
+  progress: memberProcedure.query(async ({ ctx }) => {
+    const rows = await supabaseRequest<
+      { lesson_id: string; position: number; completed: boolean }[]
+    >(
+      restPath("course_progress", {
+        auth_user_id: `eq.${ctx.courseMember.auth_user_id}`,
+        select: "lesson_id,position,completed",
+      }),
+      { admin: true }
+    );
+    return Object.fromEntries(
+      rows.map(r => [
+        r.lesson_id,
+        { position: r.position, completed: r.completed },
+      ])
+    );
+  }),
+  saveProgress: memberProcedure
+    .input(
+      z.object({
+        lessonId: z.string(),
+        position: z.number().finite().nonnegative(),
+        completed: z.boolean(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const lesson = lessons.find(l => l.id === input.lessonId && l.fileID);
+      if (!lesson)
+        throw new TRPCError({ code: "NOT_FOUND", message: "课程尚未开放" });
+      await supabaseRequest(
+        restPath("course_progress", { on_conflict: "auth_user_id,lesson_id" }),
+        {
+          admin: true,
+          method: "POST",
+          prefer: "resolution=merge-duplicates",
+          body: {
+            auth_user_id: ctx.courseMember.auth_user_id,
+            lesson_id: lesson.id,
+            position: Math.min(input.position, lesson.duration),
+            completed: input.completed,
+            updated_at: new Date().toISOString(),
+          },
+        }
+      );
+      return { ok: true };
+    }),
+});

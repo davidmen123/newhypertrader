@@ -14,7 +14,8 @@
     "lint:fix": "eslint . --fix",
     "test": "vitest run",
     "db:push": "drizzle-kit generate && drizzle-kit migrate",
-    "courses:preview": "node --import tsx scripts/course-preview.ts"
+    "courses:preview": "node --import tsx scripts/course-preview.ts",
+    "courses:upload": "node --import tsx scripts/upload-courses.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.693.0",

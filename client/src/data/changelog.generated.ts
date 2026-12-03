@@ -14,6 +14,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    "version": "1.66.0",
+    "date": "2026-12-03",
+    "zh": "课程中心会员邮箱登录上线",
+    "en": "Launched member email login in the course center"
+  },
+  {
     "version": "1.65.0",
     "date": "2026-09-26",
     "zh": "个人助手新增股票与合约箱体扫描模式",

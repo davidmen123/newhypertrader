@@ -100,3 +100,37 @@ TCPlayer 5.3.4 按需从腾讯云固定版本 CDN 加载；使用官方要求的
 检查：全库 225 项测试、TypeScript 与 Vite 构建通过；前端构建无播放密钥或本地管理口令。腾讯云无 psign 播放信息请求返回 code=1013 且无 media，有效签名返回 code=0 且有 media；直接无 URL 签名的视频资源 HEAD 检查因连接失败尚未验收，仍需完成防盗链负面验证。
 
 Vercel 的 2FA 提示现已不再阻挡。已保存 4 项仅 Production 的 Secret：COURSES_TEST_ENABLED、TENCENT_PLAYER_LICENSE_URL、TENCENT_VOD_PLAYBACK_DOMAIN、TENCENT_VOD_PLAYBACK_KEY；现有生产 ADMIN_KEY 未改。临时配置文件已删除。注意导入界面一度以 Config 明文呈现播放密钥，已切换 Secret，后续应由用户轮换并更新本地与生产密钥。当前代码仍未发布：HTTPS git push 无登录凭据；GitHub 连接器 create_tree 返回 403 Resource not accessible by integration；SSH 返回 Permission denied (publickey)。GitHub 插件已安装启用，但需要恢复可提交代码的授权/登录。不要将生产变量已保存误报为部署成功。
+
+## 邮箱白名单实现（2026-12-03，尚未切换生产）
+
+代码新增 Supabase Auth 邮箱六位验证码、服务端 HttpOnly Cookie 会话、管理员白名单授权/撤销/批量导入/有效期、跨设备学习进度和脱敏邮箱/会员编号浮动水印。会员模式下，旧管理口令不能绕过会员检查；原网站其他后台功能保持原鉴权方式。
+
+数据库脚本：`supabase/migrations/20261203_course_members.sql`。已在 pnlnote-members 项目执行，四张表均启用 RLS，匿名读取实际返回 401。`pnlnotes@gmail.com` 已通过 `scripts/setup-course-admin.ts` 初始化为课程管理员。账号创建不发送邮件、不设置密码。脚本从本地环境读取配置，可重复运行且不会自动将已有普通学员提权。
+
+远程认证设置已关闭公开注册、保留邮箱确认和邮箱 OTP；验证码设置为六位、十分钟。正式开放前再次核对实际控制台设置。
+
+### 仍需完成的上线配置
+
+1. Resend 已添加 `mail.pnlnote.com`，区域 Tokyo；已于 2026-12-03 在 GoDaddy 新增三条记录并经 Resend 验证为 Verified。Resend 现有密钥是发送专用密钥，查询 domains 返回 restricted_api_key，并不表示密钥失效。
+2. 在域名 DNS 管理处添加下面三条**新增**记录（按 Resend 实际界面为准），不得替换现有网站 A/CNAME 或其他邮件记录：
+
+| 类型 | 名称（pnlnote.com 下） | 内容 |
+| --- | --- | --- |
+| TXT | resend._domainkey.mail | p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCZq7PhJUPiVSx1+zSov6M82CsnCDrNAG4pKtBHSU3NGKw1lWfnzFAXJFnyfZNjAEte9GbOZlmslEq4Bsjm/WZhkD30IltsQdjNh9KIRWyUX9q4r6buxoX5CzaeE5xxCCahNO89IzFDGHyoWzWliU/yAgZfkuRvkT57yG1J5cvBtwIDAQAB |
+| CNAME | rsend.mail | rsend-apne1.forge.rmta.net |
+| CNAME | send.mail | send.forge.rmta.net |
+
+TXT 中的 DKIM 值是公开验证公钥，不是服务端私钥。已在 GoDaddy 保存上述三条新增记录，原有网站解析保留；Resend 的 DKIM 与两条 CNAME 均显示 Verified。
+
+3. 域名已 Verified。在 Supabase Authentication → Emails → SMTP Settings 配置：发件地址 `login@mail.pnlnote.com`；发件人 PnLNote 课程中心；Host `smtp.resend.com`；端口 465；用户名 `resend`；密码为 Resend API Key。密钥只能由用户在受保护字段中填写，不要提交聊天或 Git。
+4. 邮件模板 Magic link or OTP 设置中文邮件，正文包含 `{{ .Token }}`，例如：`<h2>PnLNote 课程登录验证码</h2><p>你的验证码是：</p><p style="font-size:28px;letter-spacing:6px">{{ .Token }}</p><p>10 分钟内有效，请勿转发。如非本人操作，请忽略本邮件。</p>`，主题为 `PnLNote 课程登录验证码`。
+5. Vercel Production 服务端环境变量配置 `SUPABASE_URL`、`SUPABASE_PUBLISHABLE_KEY`、`SUPABASE_SECRET_KEY`、`COURSE_APP_ORIGINS=https://www.pnlnote.com,https://pnlnote.com`。不要添加 VITE_ 前缀。保留现有腾讯云和站点后台配置。
+6. 先本地 `COURSE_AUTH_ENABLED=true npm run courses:preview` 测试真实验证码：已授权邮箱成功、未授权/撤销/过期均失败、普通学员不能管理白名单、RLS、退出与刷新、课件、进度同步及真机全屏。测试通过再开启生产 `COURSE_AUTH_ENABLED=true` 并重新部署。
+
+### 权限与限制
+
+每次签发视频播放签名、读取字幕/文字稿、读写学习进度及管理员操作，都校验 Supabase 用户和数据库最新授权。验证码发送使用 `create_user:false`；用户由管理员预创建。验证码发送和校验使用数据库原子限流，跨 Vercel 实例共享。Cookie 使用 HttpOnly、Secure、SameSite=Lax；写接口校验本站 Origin；生产与本地 Cookie 名称隔离。管理员批量导入最多 100 个邮箱，客户端每批 5 个提交以控制函数运行时间；中途失败可能部分成功，应先刷新名单再重试。
+
+撤销授权阻止新的签名与课件请求；已签发媒体 URL、已缓冲视频和已下载的课件无法即时收回。网页每 60 秒检查登录资格，断网验证失败时停止当前播放器。浮动水印是浏览器覆盖层，可被技术用户移除，移动端原生视频全屏中可能不显示；不能当作 DRM。设备限制、并发播放锁与异常访问告警尚未实现，审计表和独立会员 ID 可用于后续扩展。
+
+SMTP 已由用户填写 Resend API Key 并保存启用，中文六位 OTP 模板已保存。本机课程登录页向指定管理员邮箱发起真实验证码请求成功，等待输入邮件中的验证码验证完整登录。生产入口尚未切换。

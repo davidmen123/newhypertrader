@@ -1,0 +1,203 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { TrpcContext } from "../_core/context";
+import { coursesRouter } from "../routers/courses";
+const uid = "00000000-0000-4000-8000-000000000001";
+const row = {
+  id: "00000000-0000-4000-8000-000000000002",
+  auth_user_id: uid,
+  email: "member@example.test",
+  member_number: "PNL-TEST",
+  role: "member",
+  expires_at: null,
+  revoked_at: null,
+  created_at: new Date().toISOString(),
+};
+let member: typeof row | undefined;
+let requests: { path: string; body: any }[];
+const user = {
+  id: uid,
+  email: row.email,
+  email_confirmed_at: new Date().toISOString(),
+};
+function context(
+  cookie = "__Host-course_access=valid",
+  origin = "https://www.pnlnote.com"
+) {
+  return {
+    isAdmin: true,
+    user: null,
+    req: {
+      headers: { cookie, origin, host: "www.pnlnote.com" },
+      socket: { remoteAddress: "127.0.0.1" },
+    },
+    res: { setHeader: vi.fn(), cookie: vi.fn() },
+  } as unknown as TrpcContext;
+}
+beforeEach(() => {
+  member = { ...row };
+  requests = [];
+  for (const [k, v] of Object.entries({
+    COURSE_AUTH_ENABLED: "true",
+    COURSES_TEST_ENABLED: "true",
+    SUPABASE_URL: "https://example.supabase.co",
+    SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+    SUPABASE_SECRET_KEY: "sb_secret_test",
+  }))
+    vi.stubEnv(k, v);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init: RequestInit) => {
+      const u = new URL(url),
+        body = init.body ? JSON.parse(String(init.body)) : undefined;
+      requests.push({ path: u.pathname, body });
+      if (u.pathname === "/auth/v1/user") return Response.json(user);
+      if (u.pathname === "/rest/v1/course_members")
+        return Response.json(member ? [member] : []);
+      if (u.pathname === "/rest/v1/rpc/course_take_rate_limit")
+        return Response.json(true);
+      if (u.pathname === "/auth/v1/otp") return Response.json({});
+      if (u.pathname === "/auth/v1/verify")
+        return Response.json({
+          user,
+          access_token: "private-access",
+          refresh_token: "private-refresh",
+          expires_in: 3600,
+        });
+      if (u.pathname === "/rest/v1/course_progress") return Response.json([]);
+      throw Error("Unexpected request");
+    })
+  );
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+describe("whitelist member security", () => {
+  it("does not accept the old administrator key in email mode", async () => {
+    await expect(
+      coursesRouter.createCaller(context("")).catalog()
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    expect(requests).toHaveLength(0);
+  });
+  it("rejects an invalid access token before reading membership", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({ error_code: "bad_jwt" }, { status: 401 })
+      )
+    );
+    await expect(
+      coursesRouter.createCaller(context()).catalog()
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+  it.each(["revoked", "expired", "absent"])(
+    "rejects valid sessions whose membership is %s",
+    async state => {
+      if (state === "revoked")
+        member!.revoked_at = new Date().toISOString() as any;
+      if (state === "expired")
+        member!.expires_at = "2020-01-01T00:00:00Z" as any;
+      if (state === "absent") member = undefined;
+      await expect(
+        coursesRouter.createCaller(context()).playback({ lessonId: "01" })
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    }
+  );
+  it("rejects cross-origin OTP requests before sending any data", async () => {
+    await expect(
+      coursesRouter
+        .createCaller(context("", "https://evil.test"))
+        .members.sendCode({ email: row.email })
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(requests).toHaveLength(0);
+  });
+  it("does not create users or send mail to unauthorized addresses", async () => {
+    member = undefined;
+    await coursesRouter
+      .createCaller(context(""))
+      .members.sendCode({ email: "outsider@example.test" });
+    expect(requests.some(r => r.path.startsWith("/auth/"))).toBe(false);
+  });
+  it("sends OTP only with automatic account creation disabled", async () => {
+    await coursesRouter
+      .createCaller(context(""))
+      .members.sendCode({ email: row.email });
+    expect(requests.find(r => r.path === "/auth/v1/otp")?.body).toEqual({
+      email: row.email,
+      create_user: false,
+    });
+  });
+  it("stores verified sessions in secure HttpOnly cookies and never returns tokens", async () => {
+    const ctx = context("");
+    const result = await coursesRouter
+      .createCaller(ctx)
+      .members.verifyCode({ email: row.email, code: "123456" });
+    expect(JSON.stringify(result)).not.toMatch(
+      /private-access|private-refresh/
+    );
+    expect(ctx.res.setHeader).toHaveBeenCalledWith(
+      "Set-Cookie",
+      expect.arrayContaining([
+        expect.stringMatching(
+          /^__Host-course_access=private-access;.*HttpOnly; Secure; SameSite=Lax$/
+        ),
+        expect.stringMatching(/^__Host-course_refresh=private-refresh;/),
+      ])
+    );
+  });
+  it("rechecks membership after OTP verification to reject intervening revocations", async () => {
+    const original = globalThis.fetch;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url, init) => {
+        const r = await original(url, init);
+        if (String(url).endsWith("/auth/v1/verify"))
+          member!.revoked_at = new Date().toISOString() as any;
+        return r;
+      })
+    );
+    const ctx = context("");
+    await expect(
+      coursesRouter
+        .createCaller(ctx)
+        .members.verifyCode({ email: row.email, code: "123456" })
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    expect(ctx.res.setHeader).not.toHaveBeenCalledWith(
+      "Set-Cookie",
+      expect.anything()
+    );
+  });
+  it("prevents students from managing the whitelist even when the legacy owner flag is true", async () => {
+    await expect(
+      coursesRouter.createCaller(context()).members.list()
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+  it("scopes progress to the verified user and clamps positions to the lesson duration", async () => {
+    await coursesRouter.createCaller(context()).members.saveProgress({
+      lessonId: "01",
+      position: 99999,
+      completed: false,
+    });
+    expect(
+      requests.find(r => r.path === "/rest/v1/course_progress")?.body
+    ).toMatchObject({ auth_user_id: uid, position: 4396, completed: false });
+  });
+  it("rejects progress for unpublished lessons", async () => {
+    await expect(
+      coursesRouter
+        .createCaller(context())
+        .members.saveProgress({ lessonId: "10", position: 1, completed: false })
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+  it("enforces shared rate limits before OTP delivery", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json(false))
+    );
+    await expect(
+      coursesRouter
+        .createCaller(context(""))
+        .members.sendCode({ email: row.email })
+    ).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS" });
+  });
+});
