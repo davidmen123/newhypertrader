@@ -167,11 +167,6 @@ export default function Home() {
               </div>
 
               <div className="flex items-center gap-2 sm:gap-3">
-                <nav aria-label={lang === "zh" ? "网站导航" : "Site navigation"}>
-                  <Link href="/courses" className="inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition-colors hover:bg-foreground/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2" style={{ color: isDark ? "rgb(242 218 158)" : "rgb(126 91 29)", borderColor: isDark ? "rgb(242 218 158 / 35%)" : "rgb(126 91 29 / 30%)" }}>
-                    <BookOpen size={16} aria-hidden="true" />{lang === "zh" ? "课程中心" : "Courses"}
-                  </Link>
-                </nav>
                 <button
                   onClick={toggleTheme}
                   className="header-icon-button"
@@ -293,6 +288,9 @@ export default function Home() {
                   </div>
                 ))}
               </div>
+              <Link href="/courses" className="mt-6 inline-flex min-h-11 items-center gap-2.5 rounded-full border px-4 text-sm font-medium transition-colors hover:bg-foreground/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2" style={{ color: isDark ? "rgb(242 218 158)" : "rgb(126 91 29)", borderColor: isDark ? "rgb(242 218 158 / 35%)" : "rgb(126 91 29 / 30%)" }}>
+                <BookOpen size={16} aria-hidden="true" />{lang === "zh" ? "进入课程中心" : "Explore courses"}
+              </Link>
             </div>
           </div>
 
