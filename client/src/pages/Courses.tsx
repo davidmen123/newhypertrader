@@ -9,23 +9,19 @@ import {
   Check,
   CheckCircle2,
   Clock3,
-  FileText,
   ListVideo,
   LockKeyhole,
   PlayCircle,
   RotateCcw,
-  Subtitles,
 } from "lucide-react";
 import type { AppRouter } from "../../../server/routers";
 import PageShell from "@/components/PageShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import CoursePlayer, {
   type PlaybackGrant,
 } from "@/components/courses/CoursePlayer";
-import CourseMarkdown from "@/components/courses/CourseMarkdown";
 import {
   COURSE_PROGRESS_KEY,
   type CourseProgress,
@@ -73,7 +69,6 @@ export default function Courses() {
   const [selected, setSelected] = useState("01");
   const [grant, setGrant] = useState<PlaybackGrant>();
   const [subtitles, setSubtitles] = useState("");
-  const [transcript, setTranscript] = useState("");
   const [materialsError, setMaterialsError] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -141,15 +136,13 @@ export default function Courses() {
     setMaterialsError("");
     setGrant(undefined);
     setSubtitles("");
-    setTranscript("");
     async function load() {
       const results = await Promise.allSettled([
         client!.courses.playback.mutate({ lessonId: selected }),
         client!.courses.material.mutate({ lessonId: selected, kind: "vtt" }),
-        client!.courses.material.mutate({ lessonId: selected, kind: "md" }),
       ]);
       if (cancelled) return;
-      const [playback, vtt, md] = results;
+      const [playback, vtt] = results;
       if (playback.status === "fulfilled") setGrant(playback.value);
       else
         setError(
@@ -158,9 +151,8 @@ export default function Courses() {
             : "视频加载失败"
         );
       if (vtt.status === "fulfilled") setSubtitles(vtt.value.content);
-      if (md.status === "fulfilled") setTranscript(md.value.content);
-      if (vtt.status === "rejected" || md.status === "rejected")
-        setMaterialsError("部分课件暂时无法载入，请重新载入后再试。");
+      if (vtt.status === "rejected")
+        setMaterialsError("字幕暂时无法载入，请重新载入后再试。");
       setLoading(false);
     }
     void load();
@@ -215,7 +207,6 @@ export default function Courses() {
             setClient(undefined);
             setCatalog(undefined);
             setSubtitles("");
-            setTranscript("");
             setError("登录已过期或授权已撤销，请重新登录。");
           }
         })
@@ -293,7 +284,6 @@ export default function Courses() {
     setClient(undefined);
     setCatalog(undefined);
     setSubtitles("");
-    setTranscript("");
     setKey("");
     setError("");
   }
@@ -316,7 +306,7 @@ export default function Courses() {
               交易认知与实战
             </h2>
             <p className="text-sm text-muted-foreground leading-8">
-              从第一节开始，按自己的节奏学习。视频课程、配套文字稿与学习记录，集中在这里。
+              从第一节开始，按自己的节奏学习。视频课程与学习记录，集中在这里。
             </p>
             <div className="mt-6 flex flex-wrap gap-4 text-xs text-muted-foreground">
               <span>10 节课程规划</span>
@@ -513,69 +503,19 @@ export default function Courses() {
                 </div>
               </div>
               <section className="glass-card p-4 sm:p-6">
-                <Tabs defaultValue="overview">
-                  <TabsList className="max-w-full">
-                    <TabsTrigger value="overview">课程说明</TabsTrigger>
-                    <TabsTrigger value="transcript">
-                      <FileText size={13} />
-                      文字稿
-                    </TabsTrigger>
-                    <TabsTrigger value="subtitles">
-                      <Subtitles size={13} />
-                      字幕
-                    </TabsTrigger>
-                  </TabsList>
-                  <TabsContent
-                    value="overview"
-                    className="pt-4 space-y-3 text-sm text-muted-foreground leading-7"
-                  >
-                    <p>
-                      {lesson?.available
-                        ? "观看视频时可使用播放器内的倍速、音量、进度条与全屏控制。学习记录会自动保存。"
-                        : "本节视频和配套内容将在准备完成后更新。"}
-                    </p>
-                    <p className="text-xs">
-                      {subtitles
-                        ? "中文字幕已加载，可在播放器中切换。"
-                        : "中文字幕待补充。"}
-                      {transcript ? "课程文字稿已就绪。" : "课程文字稿待补充。"}
-                    </p>
-                    <p className="text-xs">
-                      {member
-                        ? "会员学习记录已启用跨设备同步。"
-                        : "当前为管理员预览。跨设备学习记录将在会员登录接入后开放。"}
-                    </p>
-                  </TabsContent>
-                  <TabsContent value="transcript" className="pt-4">
-                    {loading ? (
-                      <p className="text-sm text-muted-foreground">正在载入…</p>
-                    ) : transcript ? (
-                      <CourseMarkdown content={transcript} />
-                    ) : (
-                      <div className="py-8 text-center text-muted-foreground">
-                        <FileText
-                          className="mx-auto mb-3"
-                          size={24}
-                          strokeWidth={1}
-                        />
-                        <p className="text-sm">文字稿待更新</p>
-                        <p className="mt-2 text-xs">
-                          课程更新后可在此阅读配套讲解。
-                        </p>
-                      </div>
-                    )}
-                  </TabsContent>
-                  <TabsContent
-                    value="subtitles"
-                    className="pt-4 text-sm text-muted-foreground leading-7"
-                  >
-                    <p>
-                      {subtitles
-                        ? "中文字幕已载入。请在播放器字幕菜单中选择「中文字幕」。"
-                        : "中文字幕待更新，视频仍可正常观看。"}
-                    </p>
-                  </TabsContent>
-                </Tabs>
+                <h3 className="text-sm font-medium">课程说明</h3>
+                <div className="pt-4 space-y-3 text-sm text-muted-foreground leading-7">
+                  <p>
+                    {lesson?.available
+                      ? "观看视频时可使用播放器内的倍速、音量、进度条与全屏控制。学习记录会自动保存。"
+                      : "本节视频和配套内容将在准备完成后更新。"}
+                  </p>
+                  <p className="text-xs">
+                    {member
+                      ? "会员学习记录已启用跨设备同步。"
+                      : "当前为管理员预览。跨设备学习记录将在会员登录接入后开放。"}
+                  </p>
+                </div>
                 {syncError && (
                   <p role="alert" className="text-xs text-red-500">
                     {syncError}
