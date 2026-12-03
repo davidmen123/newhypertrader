@@ -4,7 +4,7 @@ export const lessons = [
   { id: '02', title: '市场结构：趋势、震荡与转折识别', duration: 5671, resolution: '1920×1080', fps: 0, fileID: '5001834830723754760' },
   { id: '03', title: '关键位置：支撑阻力和筹码密集区', duration: 4045, resolution: '', fps: 0, fileID: '5001834830694711871' },
   { id: '04', title: '价格行为：K线信号如何服务于决策', duration: 5460, resolution: '', fps: 0, fileID: '5001834830723762807' },
-  ...Array.from({ length: 6 }, (_, index) => ({
+  ...Array.from({ length: 5 }, (_, index) => ({
     id: String(index + 5).padStart(2, '0'), title: `第 ${String(index + 5).padStart(2, '0')} 节 · 待更新`,
     duration: 0, resolution: '', fps: 0, fileID: '',
   })),

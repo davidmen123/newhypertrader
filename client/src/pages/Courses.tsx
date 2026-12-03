@@ -67,6 +67,7 @@ export default function Courses() {
   const [catalog, setCatalog] = useState<Catalog>();
   const [client, setClient] = useState<CourseClient>();
   const [selected, setSelected] = useState("01");
+  const [courseView, setCourseView] = useState<"library" | "live" | "series">("library");
   const [grant, setGrant] = useState<PlaybackGrant>();
   const [subtitles, setSubtitles] = useState("");
   const [materialsError, setMaterialsError] = useState("");
@@ -277,6 +278,7 @@ export default function Courses() {
     }
     memberRef.current = undefined;
     setMember(undefined);
+    setCourseView("library");
     currentProgress.current = {};
     setProgress({});
     loginAttempt.current++;
@@ -310,7 +312,7 @@ export default function Courses() {
               从第一节开始，按自己的节奏学习。视频课程与学习记录，集中在这里。
             </p>
             <div className="mt-6 flex flex-wrap gap-4 text-xs text-muted-foreground">
-              <span>10 节课程规划</span>
+              <span>9 节体系课程</span>
               <span>1080P 高清</span>
               <span>支持倍速与续播</span>
             </div>
@@ -363,6 +365,44 @@ export default function Courses() {
       ) : (
         <>
           {member?.role === "admin" && <MemberAdmin />}
+          {courseView === "library" ? (
+            <div className="space-y-0 border-t">
+              {[
+                { id: "live" as const, label: "直播课程", title: "直播内部课", subtitle: "市场观察、专题分享与交流复盘", meta: "每月两期 · 往期回放", cover: "直播\n内部课", color: "#33445a", english: "LIVE / COMMUNITY", button: "查看课程" },
+                { id: "series" as const, label: "录播体系课", title: catalog.title, subtitle: `——${catalog.subtitle}`, meta: "9 节课程 · 按自己的节奏学习", cover: "从混乱\n到规则", color: "#315d47", english: "TRADING / SERIES", button: "进入体系课" },
+              ].map(book => (
+                <section key={book.id} className="grid grid-cols-[100px_minmax(0,1fr)] sm:grid-cols-[185px_minmax(0,1fr)] gap-5 sm:gap-9 items-center py-7 sm:py-9 border-b">
+                  <div className="h-36 sm:h-56 p-3 sm:p-5 flex flex-col justify-between text-white shadow-md" style={{ background: book.color }} aria-hidden="true">
+                    <span className="text-[10px] tracking-widest opacity-80">{book.english}</span>
+                    <span className="whitespace-pre-line font-serif text-xl sm:text-2xl leading-relaxed">{book.cover}</span>
+                    <span className="text-xs opacity-80">{book.id === "live" ? "每月两期" : "9 节体系课"}</span>
+                  </div>
+                  <div>
+                    <div className="text-xs tracking-widest" style={{ color: GOLD }}>{book.label}</div>
+                    <h2 className="mt-3 text-xl sm:text-2xl font-serif leading-relaxed">{book.title}</h2>
+                    <p className="mt-2 text-sm text-muted-foreground">{book.subtitle}</p>
+                    <p className="mt-4 text-xs text-muted-foreground">{book.meta}</p>
+                    <button onClick={() => setCourseView(book.id)} className="mt-4 min-h-11 text-sm underline underline-offset-4">{book.button} ›</button>
+                  </div>
+                </section>
+              ))}
+              <button onClick={logout} className="mt-6 text-sm underline underline-offset-4">{member ? "退出登录" : "退出预览"}</button>
+            </div>
+          ) : courseView === "live" ? (
+            <section>
+              <button onClick={() => setCourseView("library")} className="mb-6 min-h-11 text-sm flex items-center gap-2"><ArrowLeft size={15} /> 返回课程中心</button>
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] items-start">
+                <div className="glass-card p-5 sm:p-6">
+                  <h2 className="text-xl font-light">直播内部课</h2>
+                  <p className="mt-2 text-sm text-muted-foreground">每月两期 · 直播课程回放</p>
+                  <div className="mt-5 aspect-video rounded-xl bg-muted flex items-center justify-center text-sm text-muted-foreground">直播回放尚未发布</div>
+                </div>
+                <aside className="glass-card p-5" aria-label="直播回放目录"><h2 className="text-sm border-b pb-4">直播回放</h2><p className="pt-4 text-sm text-muted-foreground">暂无回放，发布后将在这里显示。</p></aside>
+              </div>
+            </section>
+          ) : (
+          <>
+          <button onClick={() => setCourseView("library")} className="mb-5 min-h-11 text-sm flex items-center gap-2"><ArrowLeft size={15} /> 返回课程中心</button>
           <section className="glass-card p-5 sm:p-6 mb-6 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-xl font-light">{catalog.title}</h2>
@@ -585,6 +625,8 @@ export default function Courses() {
               </ol>
             </aside>
           </div>
+          </>
+          )}
         </>
       )}
     </PageShell>
