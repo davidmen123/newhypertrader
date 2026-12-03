@@ -140,18 +140,19 @@ export default function Home() {
       <header className="px-4 sm:px-12 pt-7 sm:pt-10 pb-8 sm:pb-11">
         <div className="max-w-6xl mx-auto">
           <div className="flex flex-col gap-8 sm:gap-10">
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-4 border-b pb-5">
               <div
                 className="flex items-center gap-2.5"
                 style={{
-                  fontFamily: "DM Mono, monospace",
-                  fontSize: "0.68rem",
-                  letterSpacing: "0.18em",
+                  fontFamily: "Georgia, serif",
+                  fontSize: "1.35rem",
+                  letterSpacing: "0.01em",
                   color: subtleTextColor,
                   paddingTop: "0.2rem",
                 }}
               >
-                <span>PnLNote.com&nbsp;&nbsp;/&nbsp;&nbsp;Live Account</span>
+                <span>PnLNote</span>
+                <span className="hidden sm:inline" style={{ fontFamily: "DM Mono, monospace", fontSize: "0.62rem", letterSpacing: "0.14em" }}> / LIVE ACCOUNT</span>
                 <span
                   className="pulse-dot"
                   title={lang === "zh" ? "实时更新" : "Live updates"}
@@ -166,7 +167,13 @@ export default function Home() {
                 />
               </div>
 
-              <div className="flex items-center gap-2 sm:gap-3">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-6">
+                <nav aria-label={lang === "zh" ? "主导航" : "Main navigation"} className="flex items-center gap-4 sm:gap-6 text-sm">
+                  <Link href="/" aria-current="page" className="py-2 border-b-2 border-primary">{lang === "zh" ? "实盘看板" : "Dashboard"}</Link>
+                  <Link href="/courses" className="py-2 text-muted-foreground hover:text-foreground transition-colors">{lang === "zh" ? "会员中心" : "Members"}</Link>
+                  <Link href="/about" className="py-2 text-muted-foreground hover:text-foreground transition-colors">{lang === "zh" ? "社群介绍" : "Community"}</Link>
+                </nav>
+                <div className="flex items-center gap-1.5">
                 <button
                   onClick={toggleTheme}
                   className="header-icon-button"
@@ -183,6 +190,7 @@ export default function Home() {
                 >
                   {lang === "en" ? "中" : "EN"}
                 </button>
+                </div>
               </div>
             </div>
 

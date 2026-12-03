@@ -24,7 +24,6 @@ function Router() {
       <Route path={"/deribit"} component={Deribit} />
       <Route path={"/courses"} component={Courses} />
       <Route path={"/faq"} component={Faq} />
-      {/* Unlisted: reachable only via direct URL, no homepage/nav link. */}
       <Route path={"/about"} component={About} />
       <Route path={"/analytics"} component={Analytics} />
       <Route path={"/sidebar-demo"} component={SidebarDemo} />
