@@ -365,18 +365,8 @@ export default function Courses() {
           {member?.role === "admin" && <MemberAdmin />}
           <section className="glass-card p-5 sm:p-6 mb-6 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <div
-                className="text-xs tracking-widest mb-2"
-                style={{ color: GOLD }}
-              >
-                温格私享 VIP
-              </div>
               <h2 className="text-xl font-light">{catalog.title}</h2>
-              <p className="mt-2 text-sm text-muted-foreground">{catalog.subtitle}</p>
-              <p className="text-xs text-muted-foreground mt-2">
-                已更新 {available.length} / {catalog.lessons.length} 节 ·
-                持续更新
-              </p>
+              <p className="mt-2 text-sm text-muted-foreground">——{catalog.subtitle}</p>
             </div>
             <div className="sm:w-64 space-y-2">
               <div className="flex justify-between text-xs text-muted-foreground">
