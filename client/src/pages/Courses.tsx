@@ -368,7 +368,7 @@ export default function Courses() {
             <div className="space-y-0 border-t">
               {[
                 { id: "live" as const, label: "直播课程", title: "直播内部课", subtitle: "市场观察、专题分享与交流复盘", meta: "每月两期 · 往期回放", cover: "直播\n内部课", color: "#33445a", english: "LIVE / COMMUNITY", button: "查看课程" },
-                { id: "series" as const, label: "录播体系课", title: catalog.title, subtitle: `——${catalog.subtitle}`, meta: "9 节课程 · 按自己的节奏学习", cover: "从混乱\n到规则", color: "#315d47", english: "TRADING / SERIES", button: "进入体系课" },
+                { id: "series" as const, label: "交易体系课", title: catalog.title, subtitle: `——${catalog.subtitle}`, meta: "9 节课程 · 按自己的节奏学习", cover: "从混乱\n到规则", color: "#315d47", english: "TRADING / SERIES", button: "进入体系课" },
               ].map(book => (
                 <section key={book.id} className="grid grid-cols-[100px_minmax(0,1fr)] sm:grid-cols-[185px_minmax(0,1fr)] gap-5 sm:gap-9 items-center py-7 sm:py-9 border-b">
                   <div className="h-36 sm:h-56 p-3 sm:p-5 flex flex-col justify-between text-white shadow-md" style={{ background: book.color }} aria-hidden="true">
