@@ -14,7 +14,7 @@ import PositionCalculator from "@/components/PositionCalculator";
 import Changelog from "@/components/Changelog";
 import { useLang } from "@/contexts/LangContext";
 import { useTheme } from "@/contexts/ThemeContext";
-import { ChevronDown, Moon, Sun, BookOpen } from "lucide-react";
+import { ChevronDown, ChevronRight, Moon, Sun } from "lucide-react";
 import { Link } from "wouter";
 
 interface CollapsibleSectionProps {
@@ -288,9 +288,6 @@ export default function Home() {
                   </div>
                 ))}
               </div>
-              <Link href="/courses" className="mt-6 inline-flex min-h-11 items-center gap-2.5 rounded-full border px-4 text-sm font-medium transition-colors hover:bg-foreground/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2" style={{ color: isDark ? "rgb(242 218 158)" : "rgb(126 91 29)", borderColor: isDark ? "rgb(242 218 158 / 35%)" : "rgb(126 91 29 / 30%)" }}>
-                <BookOpen size={16} aria-hidden="true" />{lang === "zh" ? "进入课程中心" : "Explore courses"}
-              </Link>
             </div>
           </div>
 
@@ -361,6 +358,16 @@ export default function Home() {
           <CollapsibleSection label={lang === "zh" ? "财报日历" : "Earnings Calendar"} defaultOpen={false}>
             <EarningsCalendar />
           </CollapsibleSection>
+
+          <section>
+            <Link href="/courses" className="w-full flex items-center gap-4 mb-5 group" aria-label={lang === "zh" ? "进入课程中心" : "Go to course center"}>
+              <span className="text-xs tracking-[0.25em] uppercase" style={{ color: "var(--muted-foreground)", fontFamily: "Inter, sans-serif", whiteSpace: "nowrap" }}>
+                {lang === "zh" ? "课程中心" : "Course Center"}
+              </span>
+              <span aria-hidden="true" style={{ flex: 1, height: 1, background: "var(--border)" }} />
+              <ChevronRight size={13} aria-hidden="true" style={{ color: "var(--muted-foreground)", flexShrink: 0 }} />
+            </Link>
+          </section>
 
           {/* 10. FAQ — default collapsed, expands on demand to show all entries */}
           <CollapsibleSection label={lang === "zh" ? "常见问题" : "FAQ"} defaultOpen={false}>
