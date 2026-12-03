@@ -305,16 +305,15 @@ export default function Courses() {
               <BookOpen size={15} /> 会员学习空间
             </div>
             <h2 className="text-2xl font-light leading-relaxed mb-4">
-              从混乱到规则：交易决策体系课
+              在这里，持续学习与复盘
             </h2>
-            <p className="mb-4 text-sm text-muted-foreground">用概率思维构建交易系统</p>
             <p className="text-sm text-muted-foreground leading-8">
-              从第一节开始，按自己的节奏学习。视频课程与学习记录，集中在这里。
+              直播内部课回放与交易决策体系课，陪伴你从认知走向实践。
             </p>
             <div className="mt-6 flex flex-wrap gap-4 text-xs text-muted-foreground">
-              <span>9 节体系课程</span>
-              <span>1080P 高清</span>
-              <span>支持倍速与续播</span>
+              <span>直播课程回放</span>
+              <span>交易决策体系课</span>
+              <span>学习进度记录</span>
             </div>
           </div>
           <div className="border-t pt-6 md:border-t-0 md:border-l md:pl-8 md:pt-0">
