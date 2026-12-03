@@ -25,7 +25,8 @@ export function createTestPlayback(env: NodeJS.ProcessEnv = process.env, now = M
   if (!licenseUrl.startsWith('https://') || !/^[a-z0-9.-]+$/i.test(domain)) {
     throw new TRPCError({ code: 'PRECONDITION_FAILED', message: '播放器配置格式无效' });
   }
-  // Keep the temporary test grant short. URL lifetime must cover this lesson.
+  // Short grant acquisition window; media URL covers the slowest supported rate (0.5x).
+  const mediaExpiresAt = now + Math.ceil(lesson.duration / 0.5) + 600;
   const expiresAt = now + 300;
   const appID = '1548479203';
   const fileID = lesson.fileID;
@@ -33,7 +34,7 @@ export function createTestPlayback(env: NodeJS.ProcessEnv = process.env, now = M
     appId: Number(appID), fileId: fileID,
     contentInfo: { audioVideoType: 'Original' },
     currentTimeStamp: now, expireTimeStamp: expiresAt,
-    urlAccessInfo: { t: (now + 4800).toString(16), us: randomUUID().replaceAll('-', ''), domain, scheme: 'HTTPS' },
+    urlAccessInfo: { t: mediaExpiresAt.toString(16), us: randomUUID().replaceAll('-', ''), domain, scheme: 'HTTPS' },
   };
   const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
   const data = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode(payload)}`;

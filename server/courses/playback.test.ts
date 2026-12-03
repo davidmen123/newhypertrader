@@ -25,10 +25,18 @@ describe('private phase-one course playback', () => {
       appId: 1548479203, fileId: '5001834830723748139',
       contentInfo: { audioVideoType: 'Original' },
       currentTimeStamp: 1800000000, expireTimeStamp: 1800000300,
-      urlAccessInfo: { t: (1800004800).toString(16), domain: 'vod.example.test', scheme: 'HTTPS' },
+      urlAccessInfo: { t: (1800000000 + 4396 * 2 + 600).toString(16), domain: 'vod.example.test', scheme: 'HTTPS' },
     });
     expect(createTestPlayback(config, 1800000000).psign).not.toBe(result.psign);
     expect(JSON.stringify(result)).not.toContain(config.TENCENT_VOD_PLAYBACK_KEY);
+  });
+  it('signs the second lesson and covers its full duration at 0.5x speed', () => {
+    const result = createTestPlayback(config, 1800000000, '02');
+    const payload = JSON.parse(Buffer.from(result.psign.split('.')[1], 'base64url').toString());
+    expect(result.lesson).toMatchObject({ id: '02', duration: 5671, available: true });
+    expect(payload.fileId).toBe('5001834830723754760');
+    expect(payload.expireTimeStamp).toBe(1800000300);
+    expect(parseInt(payload.urlAccessInfo.t, 16)).toBe(1800000000 + 5671 * 2 + 600);
   });
   it('rejects anonymous API callers even with complete server configuration', async () => {
     Object.entries(config).forEach(([key, value]) => vi.stubEnv(key, value));

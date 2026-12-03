@@ -1,8 +1,9 @@
 // Private media identifiers stay on the server. Append lessons here; no fixed player limit.
 export const lessons = [
   { id: '01', title: '交易本质——技术分析的边界与概率思维', duration: 4396, resolution: '1920×1080', fps: 30, fileID: '5001834830723748139' },
-  ...Array.from({ length: 9 }, (_, index) => ({
-    id: String(index + 2).padStart(2, '0'), title: `第 ${String(index + 2).padStart(2, '0')} 节 · 待更新`,
+  { id: '02', title: '市场结构——趋势、震荡与转折识别', duration: 5671, resolution: '1920×1080', fps: 0, fileID: '5001834830723754760' },
+  ...Array.from({ length: 8 }, (_, index) => ({
+    id: String(index + 3).padStart(2, '0'), title: `第 ${String(index + 3).padStart(2, '0')} 节 · 待更新`,
     duration: 0, resolution: '', fps: 0, fileID: '',
   })),
 ];

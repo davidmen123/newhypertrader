@@ -14,6 +14,7 @@ describe('course catalog and private materials', () => {
     await expect(caller.material({ lessonId: '01', kind: 'md' })).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
     await expect(caller.material({ lessonId: '01', kind: 'vtt' })).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
     await expect(caller.playback({ lessonId: '01' })).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    await expect(caller.playback({ lessonId: '02' })).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
     expect(readFile).not.toHaveBeenCalled();
   });
   it('keeps the entire course API closed when testing is disabled', async () => {
@@ -27,14 +28,15 @@ describe('course catalog and private materials', () => {
     vi.stubEnv('COURSES_TEST_ENABLED', 'true');
     const result = await coursesRouter.createCaller(context(true)).catalog();
     expect(result.lessons).toHaveLength(10);
-    expect(result.lessons.filter(item => item.available)).toHaveLength(1);
+    expect(result.lessons.filter(item => item.available)).toHaveLength(2);
     expect(JSON.stringify(result)).not.toContain('5001834830723748139');
-    await expect(coursesRouter.createCaller(context(true)).playback({ lessonId: '02' })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(JSON.stringify(result)).not.toContain('5001834830723754760');
+    await expect(coursesRouter.createCaller(context(true)).playback({ lessonId: '03' })).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
   it('rejects path traversal and does not read pending course assets', async () => {
     vi.stubEnv('COURSES_TEST_ENABLED', 'true');
     await expect(coursesRouter.createCaller(context(true)).material({ lessonId: '../../.env', kind: 'md' })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
-    await expect(readMaterial('02', 'md')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(readMaterial('03', 'md')).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect(stat).not.toHaveBeenCalled();
   });
   it('handles missing materials honestly and validates VTT before returning it', async () => {
