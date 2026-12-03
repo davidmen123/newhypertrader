@@ -303,8 +303,9 @@ export default function Courses() {
               <BookOpen size={15} /> 会员学习空间
             </div>
             <h2 className="text-2xl font-light leading-relaxed mb-4">
-              从混乱到规则的交易概率体系课
+              从混乱到规则：交易决策体系课
             </h2>
+            <p className="mb-4 text-sm text-muted-foreground">用概率思维构建交易系统</p>
             <p className="text-sm text-muted-foreground leading-8">
               从第一节开始，按自己的节奏学习。视频课程与学习记录，集中在这里。
             </p>
@@ -371,6 +372,7 @@ export default function Courses() {
                 温格私享 VIP
               </div>
               <h2 className="text-xl font-light">{catalog.title}</h2>
+              <p className="mt-2 text-sm text-muted-foreground">{catalog.subtitle}</p>
               <p className="text-xs text-muted-foreground mt-2">
                 已更新 {available.length} / {catalog.lessons.length} 节 ·
                 持续更新
