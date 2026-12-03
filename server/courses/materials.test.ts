@@ -28,15 +28,15 @@ describe('course catalog and private materials', () => {
     vi.stubEnv('COURSES_TEST_ENABLED', 'true');
     const result = await coursesRouter.createCaller(context(true)).catalog();
     expect(result.lessons).toHaveLength(10);
-    expect(result.lessons.filter(item => item.available)).toHaveLength(2);
+    expect(result.lessons.filter(item => item.available)).toHaveLength(4);
     expect(JSON.stringify(result)).not.toContain('5001834830723748139');
     expect(JSON.stringify(result)).not.toContain('5001834830723754760');
-    await expect(coursesRouter.createCaller(context(true)).playback({ lessonId: '03' })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(coursesRouter.createCaller(context(true)).playback({ lessonId: '05' })).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
   it('rejects path traversal and does not read pending course assets', async () => {
     vi.stubEnv('COURSES_TEST_ENABLED', 'true');
     await expect(coursesRouter.createCaller(context(true)).material({ lessonId: '../../.env', kind: 'md' })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
-    await expect(readMaterial('03', 'md')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(readMaterial('05', 'md')).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect(stat).not.toHaveBeenCalled();
   });
   it('handles missing materials honestly and validates VTT before returning it', async () => {

@@ -85,7 +85,7 @@ describe("storage-backed course materials", () => {
     await expect(readMaterial("../../.env", "md")).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
-    await expect(readMaterial("03", "vtt")).rejects.toMatchObject({
+    await expect(readMaterial("05", "vtt")).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
     expect(fetchMock).not.toHaveBeenCalled();
