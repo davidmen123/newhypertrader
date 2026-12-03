@@ -99,4 +99,4 @@ TCPlayer 5.3.4 按需从腾讯云固定版本 CDN 加载；使用官方要求的
 
 检查：全库 225 项测试、TypeScript 与 Vite 构建通过；前端构建无播放密钥或本地管理口令。腾讯云无 psign 播放信息请求返回 code=1013 且无 media，有效签名返回 code=0 且有 media；直接无 URL 签名的视频资源 HEAD 检查因连接失败尚未验收，仍需完成防盗链负面验证。
 
-Vercel 控制台出现 2FA 设置提示；自动审批拒绝点击 Skip Setup（认为可能削弱账户安全），未绕过。生产环境变量检查与正式部署仍待用户亲自处理提示后继续，当前未发布。
+Vercel 的 2FA 提示现已不再阻挡。已保存 4 项仅 Production 的 Secret：COURSES_TEST_ENABLED、TENCENT_PLAYER_LICENSE_URL、TENCENT_VOD_PLAYBACK_DOMAIN、TENCENT_VOD_PLAYBACK_KEY；现有生产 ADMIN_KEY 未改。临时配置文件已删除。注意导入界面一度以 Config 明文呈现播放密钥，已切换 Secret，后续应由用户轮换并更新本地与生产密钥。当前代码仍未发布：HTTPS git push 无登录凭据；GitHub 连接器 create_tree 返回 403 Resource not accessible by integration；SSH 返回 Permission denied (publickey)。GitHub 插件已安装启用，但需要恢复可提交代码的授权/登录。不要将生产变量已保存误报为部署成功。
