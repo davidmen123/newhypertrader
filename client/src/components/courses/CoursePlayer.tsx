@@ -11,8 +11,10 @@ export default function CoursePlayer({
   initialPosition,
   onProgress,
   watermark,
+  onDuration,
 }: {
   watermark?: string;
+  onDuration: (lessonId: string, duration: number) => void;
   grant: PlaybackGrant;
   subtitles: string;
   initialPosition: number;
@@ -35,7 +37,7 @@ export default function CoursePlayer({
       if (Number.isFinite(position))
         onProgress(
           grant.lesson.id,
-          Math.min(grant.lesson.duration, Math.max(0, position)),
+          Math.min(player.duration() || grant.lesson.duration || 86400, Math.max(0, position)),
           ended
         );
     };
@@ -95,9 +97,11 @@ export default function CoursePlayer({
           }
         });
         player.on("loadedmetadata", () => {
+          const actualDuration = player?.duration() || 0;
+          if (Number.isFinite(actualDuration) && actualDuration > 0) onDuration(grant.lesson.id, actualDuration);
           if (
             initial.current > 0 &&
-            initial.current < grant.lesson.duration - 5
+            initial.current < (actualDuration || grant.lesson.duration || Infinity) - 5
           )
             player?.currentTime(initial.current);
         });
@@ -130,7 +134,7 @@ export default function CoursePlayer({
       container.replaceChildren();
       if (subtitleUrl) URL.revokeObjectURL(subtitleUrl);
     };
-  }, [grant, subtitles, onProgress, watermark]);
+  }, [grant, subtitles, onProgress, onDuration, watermark]);
   return (
     <>
       <div

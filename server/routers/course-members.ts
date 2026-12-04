@@ -234,7 +234,7 @@ export const courseMembersRouter = router({
           body: {
             auth_user_id: ctx.courseMember.auth_user_id,
             lesson_id: lesson.id,
-            position: Math.min(input.position, lesson.duration),
+            position: Math.min(input.position, lesson.duration || 86400),
             completed: input.completed,
             updated_at: new Date().toISOString(),
           },

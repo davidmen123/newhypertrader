@@ -26,7 +26,7 @@ export function createTestPlayback(env: NodeJS.ProcessEnv = process.env, now = M
     throw new TRPCError({ code: 'PRECONDITION_FAILED', message: '播放器配置格式无效' });
   }
   // Short grant acquisition window; media URL covers the slowest supported rate (0.5x).
-  const mediaExpiresAt = now + Math.ceil(lesson.duration / 0.5) + 600;
+  const mediaExpiresAt = now + Math.ceil((lesson.duration || 21600) / 0.5) + 600;
   const expiresAt = now + 300;
   const appID = '1548479203';
   const fileID = lesson.fileID;

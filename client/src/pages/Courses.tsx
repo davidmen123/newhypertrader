@@ -81,6 +81,8 @@ export default function Courses() {
   const [reload, setReload] = useState(0);
   const [progress, setProgress] = useState<CourseProgress>(loadProgress);
   const currentProgress = useRef(progress);
+  const [playerDurations, setPlayerDurations] = useState<Record<string, number>>({});
+  const onDuration = useCallback((id: string, seconds: number) => setPlayerDurations(prev => prev[id] === seconds ? prev : { ...prev, [id]: seconds }), []);
   const loginAttempt = useRef(0);
   const saveProgress = useCallback(
     (lessonId: string, position: number, ended: boolean) => {
@@ -120,6 +122,7 @@ export default function Courses() {
   );
   const currentLessons = courseView === "live" ? sortedLiveLessons : catalog?.lessons;
   const lesson = currentLessons?.find(item => item.id === selected);
+  const lessonDuration = lesson ? (playerDurations[lesson.id] || lesson.duration) : 0;
   const available = currentLessons?.filter(item => item.available) ?? [];
   const completed = available.filter(
     item => progress[item.id]?.completed
@@ -444,7 +447,7 @@ export default function Courses() {
                   <span style={{ color: GOLD }}>{courseView === "live" ? "专题回放" : `第 ${selected} 节`}</span>
                   <span>／</span>
                   <span>
-                    {lesson?.available ? duration(lesson.duration) : "待更新"}
+                    {lesson?.available ? duration(lessonDuration) : "待更新"}
                   </span>
                   {lesson?.resolution && <span>· {lesson.resolution}</span>}
                 </div>
@@ -470,6 +473,7 @@ export default function Courses() {
                     subtitles={subtitles}
                     initialPosition={progress[selected]?.position ?? 0}
                     onProgress={saveProgress}
+                    onDuration={onDuration}
                   />
                 ) : (
                   <div className="aspect-video rounded-xl bg-muted flex flex-col items-center justify-center gap-3 text-muted-foreground">
@@ -494,7 +498,7 @@ export default function Courses() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="text-xs text-muted-foreground">
                     {lesson?.available
-                      ? `本节进度 ${progressPercent(progress[selected], lesson.duration)}% · ${member ? "云端同步" : "本机自动保存"}`
+                      ? `本节进度 ${progressPercent(progress[selected], lessonDuration)}% · ${member ? "云端同步" : "本机自动保存"}`
                       : "课程更新后开放学习"}
                   </span>
                   <div className="flex gap-2">

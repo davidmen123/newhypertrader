@@ -2,6 +2,7 @@
 export interface TCPlayerInstance {
   on(event: string, handler: () => void): void;
   currentTime(seconds?: number): number;
+  duration(): number;
   dispose(): void;
   addRemoteTextTrack(options: Record<string, unknown>, manualCleanup?: boolean): unknown;
 }
