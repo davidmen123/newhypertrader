@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
+vi.mock('./catalog.js', () => ({ allLessons: [{ id: '105', fileID: '5001834830750038554', duration: 0 }] }));
 import { vodDurations } from './vod-metadata.js';
 
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
