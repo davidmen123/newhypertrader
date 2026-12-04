@@ -38,6 +38,7 @@ import MemberLogin, {
 import MemberAdmin from "@/components/courses/MemberAdmin";
 const GOLD = "rgb(185 151 77)";
 function duration(seconds: number) {
+  if (!seconds) return "时长待补充";
   return `${Math.floor(seconds / 3600)
     .toString()
     .padStart(2, "0")}:${Math.floor((seconds % 3600) / 60)
