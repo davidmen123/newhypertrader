@@ -1,7 +1,7 @@
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { TRPCError } from '@trpc/server';
-import { lessons } from './catalog.js';
+import { allLessons } from './catalog.js';
 import {
   MAX_MATERIAL_BYTES,
   downloadMaterial,
@@ -39,7 +39,7 @@ async function readLocal(
 }
 
 export async function readMaterial(lessonId: string, kind: 'vtt' | 'md') {
-  if (!lessons.some(lesson => lesson.id === lessonId && lesson.fileID)) {
+  if (!allLessons.some(lesson => lesson.id === lessonId && lesson.fileID)) {
     throw new TRPCError({ code: 'NOT_FOUND', message: '课程不存在或尚未更新' });
   }
   const result = useStorageBackend()

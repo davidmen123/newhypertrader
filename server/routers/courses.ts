@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { router } from "../_core/trpc.js";
 import { createTestPlayback } from "../courses/playback.js";
-import { lessonSummary, lessons } from "../courses/catalog.js";
+import { lessonSummary, lessons, liveLessons } from "../courses/catalog.js";
 import { readMaterial } from "../courses/materials.js";
 
 import { courseProcedure } from "../courses/procedures.js";
@@ -14,6 +14,7 @@ export const coursesRouter = router({
     title: "从混乱到规则：交易决策体系课",
     subtitle: "用概率思维构建交易系统",
     lessons: lessons.map(lessonSummary),
+    liveLessons: liveLessons.map(lessonSummary),
   })),
   testPlayback: courseProcedure.mutation(() => createTestPlayback()),
   playback: courseProcedure

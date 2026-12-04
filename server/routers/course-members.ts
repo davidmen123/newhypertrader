@@ -29,7 +29,7 @@ import {
   requireCourseOrigin,
   writeCourseSession,
 } from "../courses/member-session.js";
-import { lessons } from "../courses/catalog.js";
+import { allLessons } from "../courses/catalog.js";
 const email = z.string().trim().email().max(254).transform(normalizeEmail);
 const expiration = z
   .string()
@@ -222,7 +222,7 @@ export const courseMembersRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
-      const lesson = lessons.find(l => l.id === input.lessonId && l.fileID);
+      const lesson = allLessons.find(l => l.id === input.lessonId && l.fileID);
       if (!lesson)
         throw new TRPCError({ code: "NOT_FOUND", message: "课程尚未开放" });
       await supabaseRequest(

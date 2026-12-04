@@ -110,8 +110,9 @@ export default function Courses() {
     },
     [member?.id]
   );
-  const lesson = catalog?.lessons.find(item => item.id === selected);
-  const available = catalog?.lessons.filter(item => item.available) ?? [];
+  const currentLessons = courseView === "live" ? catalog?.liveLessons : catalog?.lessons;
+  const lesson = currentLessons?.find(item => item.id === selected);
+  const available = currentLessons?.filter(item => item.available) ?? [];
   const completed = available.filter(
     item => progress[item.id]?.completed
   ).length;
@@ -124,7 +125,7 @@ export default function Courses() {
         ) / available.length
       )
     : 0;
-  const index = catalog?.lessons.findIndex(item => item.id === selected) ?? 0;
+  const index = currentLessons?.findIndex(item => item.id === selected) ?? 0;
 
   useEffect(() => {
     if (!client || !lesson?.available) {
@@ -376,31 +377,19 @@ export default function Courses() {
                     <h2 className="mt-3 text-xl sm:text-2xl font-serif leading-relaxed">{book.title}</h2>
                     <p className="mt-2 text-sm text-muted-foreground">{book.subtitle}</p>
                     <p className="mt-4 text-xs text-muted-foreground">{book.meta}</p>
-                    <button onClick={() => setCourseView(book.id)} className="mt-4 min-h-11 text-sm underline underline-offset-4">{book.button} ›</button>
+                    <button onClick={() => { setSelected(book.id === "live" ? "101" : "01"); setCourseView(book.id); }} className="mt-4 min-h-11 text-sm underline underline-offset-4">{book.button} ›</button>
                   </div>
                 </section>
               ))}
               <button onClick={logout} className="mt-6 text-sm underline underline-offset-4">{member ? "退出登录" : "退出预览"}</button>
             </div>
-          ) : courseView === "live" ? (
-            <section>
-              <button onClick={() => setCourseView("library")} className="mb-6 min-h-11 text-sm flex items-center gap-2"><ArrowLeft size={15} /> 返回课程中心</button>
-              <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] items-start">
-                <div className="glass-card p-5 sm:p-6">
-                  <h2 className="text-xl font-light">专题内部课</h2>
-                  <p className="mt-2 text-sm text-muted-foreground">每月两期 · 直播课程回放</p>
-                  <div className="mt-5 aspect-video rounded-xl bg-muted flex items-center justify-center text-sm text-muted-foreground">直播回放尚未发布</div>
-                </div>
-                <aside className="glass-card p-5" aria-label="直播回放目录"><h2 className="text-sm border-b pb-4">直播回放</h2><p className="pt-4 text-sm text-muted-foreground">暂无回放，发布后将在这里显示。</p></aside>
-              </div>
-            </section>
           ) : (
           <>
           <button onClick={() => setCourseView("library")} className="mb-5 min-h-11 text-sm flex items-center gap-2"><ArrowLeft size={15} /> 返回课程中心</button>
           <section className="glass-card p-5 sm:p-6 mb-6 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-xl font-light">{catalog.title}</h2>
-              <p className="mt-2 text-sm text-muted-foreground">——{catalog.subtitle}</p>
+              <h2 className="text-xl font-light">{courseView === "live" ? "专题内部课" : catalog.title}</h2>
+              {courseView === "series" && <p className="mt-2 text-sm text-muted-foreground">——{catalog.subtitle}</p>}
             </div>
             <div className="sm:w-64 space-y-2">
               <div className="flex justify-between text-xs text-muted-foreground">
@@ -425,12 +414,12 @@ export default function Courses() {
             <section className="min-w-0 space-y-5" aria-label="课程内容">
               <div className="glass-card p-4 sm:p-6 space-y-4">
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <span style={{ color: GOLD }}>第 {selected} 节</span>
+                  <span style={{ color: GOLD }}>{courseView === "live" ? "专题回放" : `第 ${selected} 节`}</span>
                   <span>／</span>
                   <span>
                     {lesson?.available ? duration(lesson.duration) : "待更新"}
                   </span>
-                  {lesson?.available && <span>· 1080P</span>}
+                  {lesson?.resolution && <span>· {lesson.resolution}</span>}
                 </div>
                 <h2 className="text-lg sm:text-xl font-light leading-relaxed">
                   {lesson?.title}
@@ -512,7 +501,7 @@ export default function Courses() {
                     variant="ghost"
                     size="sm"
                     disabled={index <= 0}
-                    onClick={() => setSelected(catalog.lessons[index - 1].id)}
+                    onClick={() => setSelected(currentLessons![index - 1].id)}
                   >
                     <ArrowLeft size={14} />
                     上一节
@@ -520,8 +509,8 @@ export default function Courses() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    disabled={index >= catalog.lessons.length - 1}
-                    onClick={() => setSelected(catalog.lessons[index + 1].id)}
+                    disabled={index >= currentLessons!.length - 1}
+                    onClick={() => setSelected(currentLessons![index + 1].id)}
                   >
                     下一节
                     <ArrowRight size={14} />
@@ -564,11 +553,11 @@ export default function Courses() {
                   课程目录
                 </h2>
                 <span className="text-xs text-muted-foreground">
-                  {catalog.lessons.length} 节
+                  {currentLessons!.length} 节
                 </span>
               </div>
               <ol className="mt-3 space-y-2">
-                {catalog.lessons.map(item => (
+                {currentLessons!.map(item => (
                   <li key={item.id}>
                     <button
                       aria-current={selected === item.id ? "step" : undefined}
@@ -582,7 +571,7 @@ export default function Courses() {
                             color: selected === item.id ? GOLD : undefined,
                           }}
                         >
-                          {item.id}
+                          {courseView === "live" ? "回放" : item.id}
                         </span>
                         <div className="min-w-0 flex-1">
                           <span className="text-sm leading-6 block">

@@ -1,7 +1,7 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { TRPCError } from '@trpc/server';
 
-import { lessons, lessonSummary } from './catalog.js';
+import { lessons, allLessons, lessonSummary } from './catalog.js';
 
 export const firstLesson = lessonSummary(lessons[0]);
 
@@ -14,7 +14,7 @@ export function requireCourseTest(env: NodeJS.ProcessEnv = process.env) {
 // This module is server-only. Never import it into the SPA.
 export function createTestPlayback(env: NodeJS.ProcessEnv = process.env, now = Math.floor(Date.now() / 1000), lessonId = '01') {
   requireCourseTest(env);
-  const lesson = lessons.find(item => item.id === lessonId);
+  const lesson = allLessons.find(item => item.id === lessonId);
   if (!lesson?.fileID) throw new TRPCError({ code: 'NOT_FOUND', message: '本节课程尚未更新' });
   const key = env.TENCENT_VOD_PLAYBACK_KEY;
   const licenseUrl = env.TENCENT_PLAYER_LICENSE_URL;

@@ -38,6 +38,13 @@ describe('private phase-one course playback', () => {
     expect(payload.expireTimeStamp).toBe(1800000300);
     expect(parseInt(payload.urlAccessInfo.t, 16)).toBe(1800000000 + 5671 * 2 + 600);
   });
+  it('signs the newest topic replay using its own duration', () => {
+    const result = createTestPlayback(config, 1800000000, '101');
+    const payload = JSON.parse(Buffer.from(result.psign.split('.')[1], 'base64url').toString());
+    expect(result.lesson.id).toBe('101');
+    expect(payload.fileId).toBe('5001834830750024734');
+    expect(parseInt(payload.urlAccessInfo.t, 16)).toBe(1800000000 + 4360 * 2 + 600);
+  });
   it('rejects anonymous API callers even with complete server configuration', async () => {
     Object.entries(config).forEach(([key, value]) => vi.stubEnv(key, value));
     const caller = coursesRouter.createCaller({ isAdmin: false } as TrpcContext);

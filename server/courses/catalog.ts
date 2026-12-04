@@ -9,6 +9,11 @@ export const lessons = [
     duration: 0, resolution: '', fps: 0, fileID: '',
   })),
 ];
+export const liveLessons = [
+  { id: '101', title: '年化近60%的PolyMarket低垂果实现金流极简策略', duration: 4360, resolution: '', fps: 0, fileID: '5001834830750024734' },
+  { id: '102', title: '年化近60%的掘金工具Polymarket初认识', duration: 4527, resolution: '', fps: 0, fileID: '5001834830707014923' },
+];
+export const allLessons = [...lessons, ...liveLessons];
 export function lessonSummary(lesson: typeof lessons[number]) {
   return { id: lesson.id, title: lesson.title, duration: lesson.duration, resolution: lesson.resolution, fps: lesson.fps, available: Boolean(lesson.fileID) };
 }
