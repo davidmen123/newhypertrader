@@ -418,7 +418,7 @@ export default function Courses() {
               ) : (
                 <div className="mt-6">
                   {liveTopic ? <button onClick={() => setLiveTopic(undefined)} className="text-sm mb-3 flex items-center gap-2"><ArrowLeft size={14} /> 全部专题 / {liveTopic}</button> : <p className="text-xs tracking-widest text-muted-foreground mb-2">最近更新</p>}
-                  {sortedLiveLessons!.filter(item => !liveTopic || displayTopic(item.topic) === liveTopic).map(item => <button key={item.id} onClick={() => { setSelected(item.id); setLiveScreen("player"); }} className="w-full text-left flex gap-4 items-center py-5 border-b hover:bg-muted/30"><span className="w-20 shrink-0 text-xs text-muted-foreground">{item.broadcastDate || "日期待补充"}</span><span className="flex-1 min-w-0"><span className="block text-sm sm:text-base leading-7">{item.title}</span><span className="block mt-1 text-xs text-muted-foreground">{displayTopic(item.topic)} · {duration(item.duration)}</span></span><span className="text-xs text-muted-foreground">播放 →</span></button>)}
+                  {sortedLiveLessons!.filter(item => !liveTopic || displayTopic(item.topic) === liveTopic).map(item => <button key={item.id} onClick={() => { setSelected(item.id); setLiveScreen("player"); }} className="w-full text-left flex gap-4 items-center py-5 border-b hover:bg-muted/30"><span className="w-20 shrink-0 text-xs text-muted-foreground">{item.broadcastDate || "日期待补充"}</span><span className="flex-1 min-w-0"><span className="block text-sm sm:text-base leading-7">{item.title}</span><span className="block mt-1 text-xs text-muted-foreground">{displayTopic(item.topic)} · {duration(playerDurations[item.id] || item.duration)}</span></span><span className="text-xs text-muted-foreground">播放 →</span></button>)}
                 </div>
               )}
             </section>
@@ -626,10 +626,10 @@ export default function Courses() {
                             ) : item.available ? (
                               <>
                                 <PlayCircle size={12} />
-                                {duration(item.duration)} ·{" "}
+                                {duration(playerDurations[item.id] || item.duration)} ·{" "}
                                 {progressPercent(
                                   progress[item.id],
-                                  item.duration
+                                  playerDurations[item.id] || item.duration
                                 )}
                                 %
                               </>
