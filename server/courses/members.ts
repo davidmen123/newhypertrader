@@ -13,6 +13,8 @@ export type CourseMember = {
   email: string;
   member_number: string;
   role: "admin" | "member";
+  access_live?: boolean;
+  access_series?: boolean;
   expires_at: string | null;
   revoked_at: string | null;
   created_at: string;
@@ -38,6 +40,8 @@ export function publicMember(member: CourseMember) {
     memberNumber: member.member_number,
     role: member.role,
     expiresAt: member.expires_at,
+    accessLive: member.role === "admin" || member.access_live !== false,
+    accessSeries: member.role === "admin" || member.access_series !== false,
   };
 }
 export async function findMember(
@@ -87,7 +91,8 @@ export async function audit(actor: string, action: string, target?: string) {
 export async function grantMember(
   email: string,
   expiresAt: string | null,
-  actor: CourseMember
+  actor: CourseMember,
+  access: { live: boolean; series: boolean }
 ) {
   email = normalizeEmail(email);
   const existing = await findMember("email", email);
@@ -141,12 +146,14 @@ export async function grantMember(
       method: existing ? "PATCH" : "POST",
       prefer: "return=representation",
       body: existing
-        ? { expires_at: expiresAt, revoked_at: null }
+        ? { expires_at: expiresAt, revoked_at: null, access_live: access.live, access_series: access.series }
         : {
             email,
             auth_user_id: userId,
             role: "member",
             expires_at: expiresAt,
+            access_live: access.live,
+            access_series: access.series,
           },
     }
   );

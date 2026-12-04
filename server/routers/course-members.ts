@@ -29,6 +29,7 @@ import {
   requireCourseOrigin,
   writeCourseSession,
 } from "../courses/member-session.js";
+import { requireLessonAccess } from "../courses/entitlements.js";
 import { allLessons } from "../courses/catalog.js";
 const email = z.string().trim().email().max(254).transform(normalizeEmail);
 const expiration = z
@@ -153,13 +154,15 @@ export const courseMembersRouter = router({
       z.object({
         emails: z.array(email).min(1).max(5),
         expiresAt: expiration,
+        accessLive: z.boolean(),
+        accessSeries: z.boolean(),
       })
     )
     .mutation(async ({ ctx, input }) => {
       const results: { email: string; ok: boolean; message?: string }[] = [];
       for (const address of Array.from(new Set(input.emails))) {
         try {
-          await grantMember(address, input.expiresAt, ctx.courseMember);
+          await grantMember(address, input.expiresAt, ctx.courseMember, { live: input.accessLive, series: input.accessSeries });
           results.push({ email: address, ok: true });
         } catch {
           results.push({
@@ -170,6 +173,16 @@ export const courseMembersRouter = router({
         }
       }
       return results;
+    }),
+  setAccess: courseAdminProcedure
+    .input(z.object({ id: z.string().uuid(), accessLive: z.boolean(), accessSeries: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      const rows = await supabaseRequest<CourseMember[]>(restPath("course_members", { id: `eq.${input.id}`, role: "eq.member" }), {
+        admin: true, method: "PATCH", prefer: "return=representation", body: { access_live: input.accessLive, access_series: input.accessSeries },
+      });
+      if (!rows[0]) throw new TRPCError({ code: "BAD_REQUEST", message: "学员不存在或不能修改管理员" });
+      await audit(ctx.courseMember.auth_user_id, "course_access_changed", input.id);
+      return { ok: true };
     }),
   revoke: courseAdminProcedure
     .input(z.object({ id: z.string().uuid() }))
@@ -225,6 +238,7 @@ export const courseMembersRouter = router({
       const lesson = allLessons.find(l => l.id === input.lessonId && l.fileID);
       if (!lesson)
         throw new TRPCError({ code: "NOT_FOUND", message: "课程尚未开放" });
+      requireLessonAccess(ctx.courseMember, input.lessonId);
       await supabaseRequest(
         restPath("course_progress", { on_conflict: "auth_user_id,lesson_id" }),
         {

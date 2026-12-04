@@ -68,6 +68,7 @@ export default function Courses() {
   const [catalog, setCatalog] = useState<Catalog>();
   const [client, setClient] = useState<CourseClient>();
   const [selected, setSelected] = useState("01");
+  const [accessMessage, setAccessMessage] = useState<"live" | "series" | "">("");
   const [courseView, setCourseView] = useState<"library" | "live" | "series">("library");
   const [liveScreen, setLiveScreen] = useState<"browse" | "player">("browse");
   const [liveBrowse, setLiveBrowse] = useState<"time" | "topics">("time");
@@ -222,7 +223,10 @@ export default function Courses() {
       void memberClient.courses.members.status
         .query()
         .then(status => {
-          if (!status.member) {
+          if (status.member) {
+            memberRef.current = status.member;
+            setMember(status.member);
+          } else {
             memberRef.current = undefined;
             setMember(undefined);
             setGrant(undefined);
@@ -397,10 +401,12 @@ export default function Courses() {
                     <h2 className="mt-3 text-xl sm:text-2xl font-serif leading-relaxed">{book.title}</h2>
                     <p className="mt-2 text-sm text-muted-foreground">{book.subtitle}</p>
                     <p className="mt-4 text-xs text-muted-foreground">{book.meta}</p>
-                    <button onClick={() => { setSelected(book.id === "live" ? "101" : "01"); setCourseView(book.id); setLiveScreen("browse"); setLiveBrowse("time"); setLiveTopic(undefined); }} className="mt-4 min-h-11 text-sm underline underline-offset-4">{book.button} ›</button>
+                    <button onClick={() => { if (member && !(book.id === "live" ? member.accessLive : member.accessSeries)) { setAccessMessage(book.id); return; } setAccessMessage(""); setSelected(book.id === "live" ? "101" : "01"); setCourseView(book.id); setLiveScreen("browse"); setLiveBrowse("time"); setLiveTopic(undefined); }} className="mt-4 min-h-11 text-sm underline underline-offset-4">{book.button} ›</button>
+                    {accessMessage === book.id && <p role="alert" className="mt-2 text-sm text-muted-foreground">您暂无此课程权限，请联系管理员或社群助理。</p>}
                   </div>
                 </section>
               ))}
+              {accessMessage && <p role="alert" className="mt-5 text-sm text-muted-foreground">{accessMessage}</p>}
               <button onClick={logout} className="mt-6 text-sm underline underline-offset-4">{member ? "退出登录" : "退出预览"}</button>
             </div>
           ) : courseView === "live" && liveScreen === "browse" ? (

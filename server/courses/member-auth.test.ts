@@ -167,6 +167,17 @@ describe("whitelist member security", () => {
       expect.anything()
     );
   });
+  it("enforces each course entitlement on playback, materials and progress", async () => {
+    Object.assign(member!, { access_live: true, access_series: false });
+    const caller = coursesRouter.createCaller(context());
+    await expect(caller.playback({ lessonId: "01" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller.material({ lessonId: "01", kind: "vtt" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller.testPlayback()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller.members.saveProgress({ lessonId: "01", position: 10, completed: false })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    const status = await caller.members.status();
+    expect(status.member).toMatchObject({ accessLive: true, accessSeries: false });
+    await expect(caller.members.setAccess({ id: row.id, accessLive: true, accessSeries: true })).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
   it("prevents students from managing the whitelist even when the legacy owner flag is true", async () => {
     await expect(
       coursesRouter.createCaller(context()).members.list()

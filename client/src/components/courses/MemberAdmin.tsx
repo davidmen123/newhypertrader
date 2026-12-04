@@ -7,6 +7,8 @@ export default function MemberAdmin() {
   const [rows, setRows] = useState<Rows>([]),
     [emails, setEmails] = useState(""),
     [expires, setExpires] = useState(""),
+    [accessLive, setAccessLive] = useState(true),
+    [accessSeries, setAccessSeries] = useState(false),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
   const load = useCallback(async () => {
@@ -40,6 +42,7 @@ export default function MemberAdmin() {
               result.push(
                 ...(await memberClient.courses.members.grant.mutate({
                   emails: list.slice(index, index + 5),
+                  accessLive, accessSeries,
                   expiresAt: expires ? new Date(expires).toISOString() : null,
                 }))
               );
@@ -76,11 +79,15 @@ export default function MemberAdmin() {
           value={expires}
           onChange={e => setExpires(e.target.value)}
         />
+        <fieldset className="space-y-2 text-sm"><legend className="mb-2">课程权益</legend>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={accessLive} onChange={e => setAccessLive(e.target.checked)} /> 内部专题课</label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={accessSeries} onChange={e => setAccessSeries(e.target.checked)} /> 交易决策课</label>
+        </fieldset>
         <Button disabled={busy} type="submit">
           {busy ? "保存中…" : "保存授权"}
         </Button>
         <p className="text-xs text-muted-foreground">
-          为已有学员保存授权，可更改有效期或恢复已撤销的授权。
+          为已有学员保存授权会同时更新所选课程权益及有效期，或恢复已撤销的授权。
         </p>
       </form>
       {message && (
@@ -94,6 +101,7 @@ export default function MemberAdmin() {
             <tr>
               <th className="p-2">邮箱 / 会员编号</th>
               <th className="p-2">状态 / 有效期</th>
+              <th className="p-2">课程权益</th>
               <th className="p-2">操作</th>
             </tr>
           </thead>
@@ -120,6 +128,12 @@ export default function MemberAdmin() {
                       : "长期有效"}
                   </span>
                 </td>
+                <td className="p-2">{r.role === "admin" ? "全部课程" : <div className="space-y-2">{([ ["live", "内部专题课", r.access_live !== false], ["series", "交易决策课", r.access_series !== false] ] as const).map(([kind, label, checked]) => <label key={kind} className="flex gap-2 items-center"><input type="checkbox" checked={checked} disabled={busy} onChange={async e => {
+                  setBusy(true);
+                  try { await memberClient.courses.members.setAccess.mutate({ id: r.id, accessLive: kind === "live" ? e.target.checked : r.access_live !== false, accessSeries: kind === "series" ? e.target.checked : r.access_series !== false }); setMessage("课程权益已更新。"); await load(); }
+                  catch (error) { setMessage(error instanceof Error ? error.message : "权益更新失败"); }
+                  finally { setBusy(false); }
+                }} />{label}</label>)}</div>}</td>
                 <td className="p-2">
                   {r.role !== "admin" && !r.revoked_at && (
                     <Button

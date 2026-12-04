@@ -3,6 +3,7 @@ import { router } from "../_core/trpc.js";
 import { createTestPlayback } from "../courses/playback.js";
 import { lessonSummary, lessons, liveLessons } from "../courses/catalog.js";
 import { vodDurations } from '../courses/vod-metadata.js';
+import { requireLessonAccess } from "../courses/entitlements.js";
 import { readMaterial } from "../courses/materials.js";
 
 import { courseProcedure } from "../courses/procedures.js";
@@ -21,13 +22,14 @@ export const coursesRouter = router({
     liveLessons: liveLessons.map(summary),
   });
   }),
-  testPlayback: courseProcedure.mutation(() => createTestPlayback()),
+  testPlayback: courseProcedure.mutation(({ ctx }) => { requireLessonAccess(ctx.courseMember, "01"); return createTestPlayback(); }),
   playback: courseProcedure
     .input(z.object({ lessonId }))
-    .mutation(({ input }) =>
-      createTestPlayback(process.env, undefined, input.lessonId)
-    ),
+    .mutation(({ input, ctx }) => {
+      requireLessonAccess(ctx.courseMember, input.lessonId);
+      return createTestPlayback(process.env, undefined, input.lessonId);
+    }),
   material: courseProcedure
     .input(z.object({ lessonId, kind: z.enum(["vtt", "md"]) }))
-    .mutation(({ input }) => readMaterial(input.lessonId, input.kind)),
+    .mutation(({ input, ctx }) => { requireLessonAccess(ctx.courseMember, input.lessonId); return readMaterial(input.lessonId, input.kind); }),
 });
