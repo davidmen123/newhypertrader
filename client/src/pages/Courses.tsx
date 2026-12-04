@@ -120,6 +120,15 @@ export default function Courses() {
   const sortedLiveLessons = catalog?.liveLessons.slice().sort((a, b) =>
     (b.broadcastDate || "").localeCompare(a.broadcastDate || "")
   );
+  const topicCounts = new Map<string, number>();
+  for (const item of sortedLiveLessons ?? []) {
+    const topic = item.topic || "投资洞察";
+    topicCounts.set(topic, (topicCounts.get(topic) ?? 0) + 1);
+  }
+  const displayTopic = (topic: string | null) => {
+    const name = topic || "投资洞察";
+    return name === "投资洞察" || (topicCounts.get(name) ?? 0) < 2 ? "投资洞察" : name;
+  };
   const currentLessons = courseView === "live" ? sortedLiveLessons : catalog?.lessons;
   const lesson = currentLessons?.find(item => item.id === selected);
   const lessonDuration = lesson ? (playerDurations[lesson.id] || lesson.duration) : 0;
@@ -404,12 +413,12 @@ export default function Courses() {
               </div>
               {liveBrowse === "topics" && !liveTopic ? (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mt-6">
-                  {Array.from(new Set(catalog.liveLessons.map(item => item.topic || "其他专题"))).map((topic, i) => <button key={topic} onClick={() => setLiveTopic(topic)} className="glass-card text-left p-6 hover:bg-muted/40 transition-colors"><span className="text-xs text-muted-foreground tracking-widest">{String(i + 1).padStart(2, "0")} / 专题</span><span className="block mt-4 text-xl font-serif">{topic}</span><span className="block mt-3 text-xs text-muted-foreground">{catalog.liveLessons.filter(item => (item.topic || "其他专题") === topic).length} 期回放　→</span></button>)}
+                  {Array.from(new Set(catalog.liveLessons.map(item => displayTopic(item.topic)))).map((topic, i) => <button key={topic} onClick={() => setLiveTopic(topic)} className="glass-card text-left p-6 hover:bg-muted/40 transition-colors"><span className="text-xs text-muted-foreground tracking-widest">{String(i + 1).padStart(2, "0")} / 专题</span><span className="block mt-4 text-xl font-serif">{topic}</span><span className="block mt-3 text-xs text-muted-foreground">{catalog.liveLessons.filter(item => displayTopic(item.topic) === topic).length} 期回放　→</span></button>)}
                 </div>
               ) : (
                 <div className="mt-6">
                   {liveTopic ? <button onClick={() => setLiveTopic(undefined)} className="text-sm mb-3 flex items-center gap-2"><ArrowLeft size={14} /> 全部专题 / {liveTopic}</button> : <p className="text-xs tracking-widest text-muted-foreground mb-2">最近更新</p>}
-                  {sortedLiveLessons!.filter(item => !liveTopic || (item.topic || "其他专题") === liveTopic).map(item => <button key={item.id} onClick={() => { setSelected(item.id); setLiveScreen("player"); }} className="w-full text-left flex gap-4 items-center py-5 border-b hover:bg-muted/30"><span className="w-20 shrink-0 text-xs text-muted-foreground">{item.broadcastDate || "日期待补充"}</span><span className="flex-1 min-w-0"><span className="block text-sm sm:text-base leading-7">{item.title}</span><span className="block mt-1 text-xs text-muted-foreground">{item.topic || "其他专题"} · {duration(item.duration)}</span></span><span className="text-xs text-muted-foreground">播放 →</span></button>)}
+                  {sortedLiveLessons!.filter(item => !liveTopic || displayTopic(item.topic) === liveTopic).map(item => <button key={item.id} onClick={() => { setSelected(item.id); setLiveScreen("player"); }} className="w-full text-left flex gap-4 items-center py-5 border-b hover:bg-muted/30"><span className="w-20 shrink-0 text-xs text-muted-foreground">{item.broadcastDate || "日期待补充"}</span><span className="flex-1 min-w-0"><span className="block text-sm sm:text-base leading-7">{item.title}</span><span className="block mt-1 text-xs text-muted-foreground">{displayTopic(item.topic)} · {duration(item.duration)}</span></span><span className="text-xs text-muted-foreground">播放 →</span></button>)}
                 </div>
               )}
             </section>
