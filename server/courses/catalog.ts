@@ -18,6 +18,8 @@ export const liveLessons = [
   { id: '103', topic: 'Leaps Call', broadcastDate: '', title: 'Leaps Call和其他杠杆的优势劣势对比', duration: 0, resolution: '', fps: 0, fileID: '5001834830723778542' },
   { id: '107', topic: '市场与产业', broadcastDate: '', title: 'AI时代存储周期及产业投资策略', duration: 0, resolution: '', fps: 0, fileID: '5001834830691231136' },
   { id: '106', topic: '投资与复利', broadcastDate: '', title: '普通人的复利之路——构建个人投资护城河', duration: 0, resolution: '', fps: 0, fileID: '5001834830694777345' },
+  { id: '109', topic: '以交易为生', broadcastDate: '', title: '「以交易为生」实盘常用订单类型', duration: 0, resolution: '', fps: 0, fileID: '5001834830723779887' },
+  { id: '108', topic: '以交易为生', broadcastDate: '', title: '「以交易为生」止损止盈进阶版', duration: 0, resolution: '', fps: 0, fileID: '5001834830691231337' },
 ];
 export const allLessons = [...lessons, ...liveLessons];
 export function lessonSummary(lesson: typeof lessons[number] & { topic?: string; broadcastDate?: string }) {
