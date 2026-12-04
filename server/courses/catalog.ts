@@ -20,6 +20,7 @@ export const liveLessons = [
   { id: '106', topic: '投资与复利', broadcastDate: '', title: '普通人的复利之路——构建个人投资护城河', duration: 0, resolution: '', fps: 0, fileID: '5001834830694777345' },
   { id: '109', topic: '以交易为生', broadcastDate: '', title: '「以交易为生」实盘常用订单类型', duration: 0, resolution: '', fps: 0, fileID: '5001834830723779887' },
   { id: '108', topic: '以交易为生', broadcastDate: '', title: '「以交易为生」止损止盈进阶版', duration: 0, resolution: '', fps: 0, fileID: '5001834830691231337' },
+  { id: '110', topic: '以交易为生', broadcastDate: '', title: '「以交易为生」交易极简5步流程', duration: 0, resolution: '', fps: 0, fileID: '5001834830671769902' },
 ];
 export const allLessons = [...lessons, ...liveLessons];
 export function lessonSummary(lesson: typeof lessons[number] & { topic?: string; broadcastDate?: string }) {
