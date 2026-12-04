@@ -308,13 +308,8 @@ export default function Courses() {
               在这里，持续学习与复盘
             </h2>
             <p className="text-sm text-muted-foreground leading-8">
-              专题内部课回放与交易决策体系课，陪伴你从认知走向实践。
+              内部专题课，陪伴你从认知走向实践。
             </p>
-            <div className="mt-6 flex flex-wrap gap-4 text-xs text-muted-foreground">
-              <span>直播课程回放</span>
-              <span>交易决策体系课</span>
-              <span>学习进度记录</span>
-            </div>
           </div>
           <div className="border-t pt-6 md:border-t-0 md:border-l md:pl-8 md:pt-0">
             {mode === "loading" ? (
