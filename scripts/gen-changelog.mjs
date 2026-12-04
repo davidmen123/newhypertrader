@@ -220,6 +220,12 @@ function build() {
         zh: "课程中心会员邮箱登录上线",
         en: "Launched member email login in the course center",
       },
+      {
+        version: "1.67.0",
+        date: "2026-12-04",
+        zh: "首页新增导航菜单",
+        en: "Added homepage navigation menu",
+      },
     ].reverse();
   }
 
