@@ -383,8 +383,8 @@ export default function Courses() {
           {courseView === "library" ? (
             <div className="space-y-0 border-t">
               {[
-                { id: "live" as const, label: "直播课程", title: "专题内部课", subtitle: "专题课程、市场观察、直播答疑", meta: "每月两期 · 往期回放", cover: "专题\n内部课", color: "#33445a", english: "LIVE / COMMUNITY", button: "查看课程" },
-                { id: "series" as const, label: "交易体系课", title: catalog.title, subtitle: `——${catalog.subtitle}`, meta: "9 节课程 · 按自己的节奏学习", cover: "交易决策课", color: "#315d47", english: "TRADING / SERIES", button: "进入体系课" },
+                { id: "live" as const, label: "直播课程", title: "内部专题课", subtitle: "专题课程、市场观察、直播答疑", meta: "每月两期 · 往期回放", cover: "内部\n专题课", color: "#33445a", english: "LIVE / COMMUNITY", button: "查看课程" },
+                { id: "series" as const, label: "交易体系课", title: catalog.title, subtitle: `——${catalog.subtitle}`, meta: "9 节课程 · 按自己的节奏学习", cover: "交易\n决策课", color: "#315d47", english: "TRADING / SERIES", button: "进入体系课" },
               ].map(book => (
                 <section key={book.id} className="grid grid-cols-[100px_minmax(0,1fr)] sm:grid-cols-[185px_minmax(0,1fr)] gap-5 sm:gap-9 items-center py-7 sm:py-9 border-b">
                   <div className="h-36 sm:h-56 p-3 sm:p-5 flex flex-col justify-between text-white shadow-md" style={{ background: book.color }} aria-hidden="true">
@@ -406,7 +406,7 @@ export default function Courses() {
           ) : courseView === "live" && liveScreen === "browse" ? (
             <section>
               <button onClick={() => setCourseView("library")} className="mb-5 min-h-11 text-sm flex items-center gap-2"><ArrowLeft size={15} /> 返回课程中心</button>
-              <h2 className="text-2xl font-serif">专题内部课</h2>
+              <h2 className="text-2xl font-serif">内部专题课</h2>
               <p className="mt-2 text-sm text-muted-foreground">专题课程、市场观察、直播答疑</p>
               <div className="mt-7 flex gap-7 border-b" role="tablist" aria-label="课程浏览方式">
                 {([ ["time", "按时间浏览"], ["topics", "按专题浏览"] ] as const).map(([value, label]) => <button key={value} role="tab" aria-selected={liveBrowse === value} onClick={() => { setLiveBrowse(value); setLiveTopic(undefined); }} className={`py-3 text-sm border-b-2 ${liveBrowse === value ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}>{label}</button>)}
@@ -427,7 +427,7 @@ export default function Courses() {
           <button onClick={() => courseView === "live" ? setLiveScreen("browse") : setCourseView("library")} className="mb-5 min-h-11 text-sm flex items-center gap-2"><ArrowLeft size={15} /> {courseView === "live" ? "返回专题列表" : "返回课程中心"}</button>
           <section className="glass-card p-5 sm:p-6 mb-6 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-xl font-light">{courseView === "live" ? "专题内部课" : catalog.title}</h2>
+              <h2 className="text-xl font-light">{courseView === "live" ? "内部专题课" : catalog.title}</h2>
               {courseView === "series" && <p className="mt-2 text-sm text-muted-foreground">——{catalog.subtitle}</p>}
             </div>
             <div className="sm:w-64 space-y-2">
