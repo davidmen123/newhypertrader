@@ -13,11 +13,11 @@ export const lessons = [
 export const liveLessons = [
   { id: '101', topic: 'Polymarket', broadcastDate: '', title: '年化近60%的PolyMarket低垂果实现金流极简策略', duration: 4360, resolution: '', fps: 0, fileID: '5001834830750024734' },
   { id: '102', topic: 'Polymarket', broadcastDate: '', title: '年化近60%的掘金工具Polymarket初认识', duration: 4527, resolution: '', fps: 0, fileID: '5001834830707014923' },
-  { id: '103', topic: 'Leaps Call', broadcastDate: '', title: 'Leaps Call和其他杠杆的优势劣势对比', duration: 0, resolution: '', fps: 0, fileID: '5001834830723778542' },
-  { id: '104', topic: 'Leaps Call', broadcastDate: '', title: '如何使用“非杠杆”获取“杠杆”超额收益', duration: 0, resolution: '', fps: 0, fileID: '5001834830671769438' },
   { id: '105', topic: 'Leaps Call', broadcastDate: '', title: '国会山佩洛西的Leaps Call策略解读', duration: 0, resolution: '', fps: 0, fileID: '5001834830750038554' },
-  { id: '106', topic: '投资与复利', broadcastDate: '', title: '普通人的复利之路——构建个人投资护城河', duration: 0, resolution: '', fps: 0, fileID: '5001834830694777345' },
+  { id: '104', topic: 'Leaps Call', broadcastDate: '', title: '如何使用“非杠杆”获取“杠杆”超额收益', duration: 0, resolution: '', fps: 0, fileID: '5001834830671769438' },
+  { id: '103', topic: 'Leaps Call', broadcastDate: '', title: 'Leaps Call和其他杠杆的优势劣势对比', duration: 0, resolution: '', fps: 0, fileID: '5001834830723778542' },
   { id: '107', topic: '市场与产业', broadcastDate: '', title: 'AI时代存储周期及产业投资策略', duration: 0, resolution: '', fps: 0, fileID: '5001834830691231136' },
+  { id: '106', topic: '投资与复利', broadcastDate: '', title: '普通人的复利之路——构建个人投资护城河', duration: 0, resolution: '', fps: 0, fileID: '5001834830694777345' },
 ];
 export const allLessons = [...lessons, ...liveLessons];
 export function lessonSummary(lesson: typeof lessons[number] & { topic?: string; broadcastDate?: string }) {
