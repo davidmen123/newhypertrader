@@ -68,6 +68,9 @@ export default function Courses() {
   const [client, setClient] = useState<CourseClient>();
   const [selected, setSelected] = useState("01");
   const [courseView, setCourseView] = useState<"library" | "live" | "series">("library");
+  const [liveScreen, setLiveScreen] = useState<"browse" | "player">("browse");
+  const [liveBrowse, setLiveBrowse] = useState<"time" | "topics">("time");
+  const [liveTopic, setLiveTopic] = useState<string>();
   const [grant, setGrant] = useState<PlaybackGrant>();
   const [subtitles, setSubtitles] = useState("");
   const [materialsError, setMaterialsError] = useState("");
@@ -110,7 +113,11 @@ export default function Courses() {
     },
     [member?.id]
   );
-  const currentLessons = courseView === "live" ? catalog?.liveLessons : catalog?.lessons;
+  // JavaScript's stable sort preserves the catalog order when dates are absent.
+  const sortedLiveLessons = catalog?.liveLessons.slice().sort((a, b) =>
+    (b.broadcastDate || "").localeCompare(a.broadcastDate || "")
+  );
+  const currentLessons = courseView === "live" ? sortedLiveLessons : catalog?.lessons;
   const lesson = currentLessons?.find(item => item.id === selected);
   const available = currentLessons?.filter(item => item.available) ?? [];
   const completed = available.filter(
@@ -128,7 +135,7 @@ export default function Courses() {
   const index = currentLessons?.findIndex(item => item.id === selected) ?? 0;
 
   useEffect(() => {
-    if (!client || !lesson?.available) {
+    if (!client || !lesson?.available || (courseView === "live" && liveScreen === "browse")) {
       setGrant(undefined);
       return;
     }
@@ -161,7 +168,7 @@ export default function Courses() {
     return () => {
       cancelled = true;
     };
-  }, [client, selected, lesson?.available, reload]);
+  }, [client, selected, lesson?.available, reload, courseView, liveScreen]);
 
   async function enterMember(identity: MemberIdentity) {
     const attempt = ++loginAttempt.current;
@@ -377,15 +384,34 @@ export default function Courses() {
                     <h2 className="mt-3 text-xl sm:text-2xl font-serif leading-relaxed">{book.title}</h2>
                     <p className="mt-2 text-sm text-muted-foreground">{book.subtitle}</p>
                     <p className="mt-4 text-xs text-muted-foreground">{book.meta}</p>
-                    <button onClick={() => { setSelected(book.id === "live" ? "101" : "01"); setCourseView(book.id); }} className="mt-4 min-h-11 text-sm underline underline-offset-4">{book.button} ›</button>
+                    <button onClick={() => { setSelected(book.id === "live" ? "101" : "01"); setCourseView(book.id); setLiveScreen("browse"); setLiveBrowse("time"); setLiveTopic(undefined); }} className="mt-4 min-h-11 text-sm underline underline-offset-4">{book.button} ›</button>
                   </div>
                 </section>
               ))}
               <button onClick={logout} className="mt-6 text-sm underline underline-offset-4">{member ? "退出登录" : "退出预览"}</button>
             </div>
+          ) : courseView === "live" && liveScreen === "browse" ? (
+            <section>
+              <button onClick={() => setCourseView("library")} className="mb-5 min-h-11 text-sm flex items-center gap-2"><ArrowLeft size={15} /> 返回课程中心</button>
+              <h2 className="text-2xl font-serif">专题内部课</h2>
+              <p className="mt-2 text-sm text-muted-foreground">专题课程、市场观察、直播答疑</p>
+              <div className="mt-7 flex gap-7 border-b" role="tablist" aria-label="课程浏览方式">
+                {([ ["time", "按时间浏览"], ["topics", "按专题浏览"] ] as const).map(([value, label]) => <button key={value} role="tab" aria-selected={liveBrowse === value} onClick={() => { setLiveBrowse(value); setLiveTopic(undefined); }} className={`py-3 text-sm border-b-2 ${liveBrowse === value ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}>{label}</button>)}
+              </div>
+              {liveBrowse === "topics" && !liveTopic ? (
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mt-6">
+                  {Array.from(new Set(catalog.liveLessons.map(item => item.topic || "其他专题"))).map((topic, i) => <button key={topic} onClick={() => setLiveTopic(topic)} className="glass-card text-left p-6 hover:bg-muted/40 transition-colors"><span className="text-xs text-muted-foreground tracking-widest">{String(i + 1).padStart(2, "0")} / 专题</span><span className="block mt-4 text-xl font-serif">{topic}</span><span className="block mt-3 text-xs text-muted-foreground">{catalog.liveLessons.filter(item => (item.topic || "其他专题") === topic).length} 期回放　→</span></button>)}
+                </div>
+              ) : (
+                <div className="mt-6">
+                  {liveTopic ? <button onClick={() => setLiveTopic(undefined)} className="text-sm mb-3 flex items-center gap-2"><ArrowLeft size={14} /> 全部专题 / {liveTopic}</button> : <p className="text-xs tracking-widest text-muted-foreground mb-2">最近更新</p>}
+                  {sortedLiveLessons!.filter(item => !liveTopic || (item.topic || "其他专题") === liveTopic).map(item => <button key={item.id} onClick={() => { setSelected(item.id); setLiveScreen("player"); }} className="w-full text-left flex gap-4 items-center py-5 border-b hover:bg-muted/30"><span className="w-20 shrink-0 text-xs text-muted-foreground">{item.broadcastDate || "日期待补充"}</span><span className="flex-1 min-w-0"><span className="block text-sm sm:text-base leading-7">{item.title}</span><span className="block mt-1 text-xs text-muted-foreground">{item.topic || "其他专题"} · {duration(item.duration)}</span></span><span className="text-xs text-muted-foreground">播放 →</span></button>)}
+                </div>
+              )}
+            </section>
           ) : (
           <>
-          <button onClick={() => setCourseView("library")} className="mb-5 min-h-11 text-sm flex items-center gap-2"><ArrowLeft size={15} /> 返回课程中心</button>
+          <button onClick={() => courseView === "live" ? setLiveScreen("browse") : setCourseView("library")} className="mb-5 min-h-11 text-sm flex items-center gap-2"><ArrowLeft size={15} /> {courseView === "live" ? "返回专题列表" : "返回课程中心"}</button>
           <section className="glass-card p-5 sm:p-6 mb-6 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-xl font-light">{courseView === "live" ? "专题内部课" : catalog.title}</h2>
