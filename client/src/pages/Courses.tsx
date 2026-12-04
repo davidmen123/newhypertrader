@@ -293,7 +293,7 @@ export default function Courses() {
     <PageShell
       wide
       title="课程中心"
-      subtitle="温格私享 VIP · 从认知到行动，建立自己的交易体系。"
+      subtitle="温格私享 VIP · 从认知到行动，建立自己的投资交易系统。"
     >
       {!catalog ? (
         <section className="glass-card p-6 sm:p-9 grid gap-8 md:grid-cols-2">
