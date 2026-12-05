@@ -387,7 +387,7 @@ export default function Courses() {
           {courseView === "library" ? (
             <div className="space-y-0 border-t">
               {[
-                { id: "live" as const, label: "直播课程", title: "温格私享VIP 内部专题课", subtitle: "专题课程、市场观察、直播答疑", meta: "每月两期 · 往期回放", cover: "内部\n私享会", color: "#33445a", english: "LIVE / COMMUNITY", button: "查看课程" },
+                { id: "live" as const, label: "直播课程", title: "「温格私享VIP」内部专题课", subtitle: "专题课程、市场观察、直播答疑", meta: "每月两期 · 往期回放", cover: "内部\n私享会", color: "#33445a", english: "LIVE / COMMUNITY", button: "查看课程" },
                 { id: "series" as const, label: "交易体系课", title: catalog.title, subtitle: `——${catalog.subtitle}`, meta: "9 节课程 · 按自己的节奏学习", cover: "交易\n决策课", color: "#315d47", english: "TRADING / SERIES", button: "进入体系课" },
               ].map(book => (
                 <section key={book.id} className="grid grid-cols-[100px_minmax(0,1fr)] sm:grid-cols-[185px_minmax(0,1fr)] gap-5 sm:gap-9 items-center py-7 sm:py-9 border-b">
