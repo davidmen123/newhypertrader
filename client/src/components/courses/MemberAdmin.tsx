@@ -80,7 +80,7 @@ export default function MemberAdmin() {
           onChange={e => setExpires(e.target.value)}
         />
         <fieldset className="space-y-2 text-sm"><legend className="mb-2">课程权益</legend>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={accessLive} onChange={e => setAccessLive(e.target.checked)} /> 内部专题课</label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={accessLive} onChange={e => setAccessLive(e.target.checked)} /> 内部私享会</label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={accessSeries} onChange={e => setAccessSeries(e.target.checked)} /> 交易决策课</label>
         </fieldset>
         <Button disabled={busy} type="submit">
@@ -128,7 +128,7 @@ export default function MemberAdmin() {
                       : "长期有效"}
                   </span>
                 </td>
-                <td className="p-2">{r.role === "admin" ? "全部课程" : <div className="space-y-2">{([ ["live", "内部专题课", r.access_live !== false], ["series", "交易决策课", r.access_series !== false] ] as const).map(([kind, label, checked]) => <label key={kind} className="flex gap-2 items-center"><input type="checkbox" checked={checked} disabled={busy} onChange={async e => {
+                <td className="p-2">{r.role === "admin" ? "全部课程" : <div className="space-y-2">{([ ["live", "内部私享会", r.access_live !== false], ["series", "交易决策课", r.access_series !== false] ] as const).map(([kind, label, checked]) => <label key={kind} className="flex gap-2 items-center"><input type="checkbox" checked={checked} disabled={busy} onChange={async e => {
                   setBusy(true);
                   try { await memberClient.courses.members.setAccess.mutate({ id: r.id, accessLive: kind === "live" ? e.target.checked : r.access_live !== false, accessSeries: kind === "series" ? e.target.checked : r.access_series !== false }); setMessage("课程权益已更新。"); await load(); }
                   catch (error) { setMessage(error instanceof Error ? error.message : "权益更新失败"); }
