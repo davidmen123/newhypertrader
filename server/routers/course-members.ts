@@ -154,6 +154,7 @@ export const courseMembersRouter = router({
       z.object({
         emails: z.array(email).min(1).max(5),
         expiresAt: expiration,
+        joinedOn: z.string().date().nullable(),
         accessLive: z.boolean(),
         accessSeries: z.boolean(),
       })
@@ -162,7 +163,7 @@ export const courseMembersRouter = router({
       const results: { email: string; ok: boolean; message?: string }[] = [];
       for (const address of Array.from(new Set(input.emails))) {
         try {
-          await grantMember(address, input.expiresAt, ctx.courseMember, { live: input.accessLive, series: input.accessSeries });
+          await grantMember(address, input.expiresAt, ctx.courseMember, { live: input.accessLive, series: input.accessSeries }, input.joinedOn);
           results.push({ email: address, ok: true });
         } catch {
           results.push({
@@ -173,6 +174,14 @@ export const courseMembersRouter = router({
         }
       }
       return results;
+    }),
+  setDates: courseAdminProcedure
+    .input(z.object({ id: z.string().uuid(), joinedOn: z.string().date().nullable(), expiresAt: expiration }))
+    .mutation(async ({ ctx, input }) => {
+      const rows = await supabaseRequest<CourseMember[]>(restPath("course_members", { id: `eq.${input.id}`, role: "eq.member" }), { admin: true, method: "PATCH", prefer: "return=representation", body: { joined_on: input.joinedOn, expires_at: input.expiresAt } });
+      if (!rows[0]) throw new TRPCError({ code: "BAD_REQUEST", message: "学员不存在或不能修改管理员" });
+      await audit(ctx.courseMember.auth_user_id, "membership_dates_changed", input.id);
+      return { ok: true };
     }),
   setAccess: courseAdminProcedure
     .input(z.object({ id: z.string().uuid(), accessLive: z.boolean(), accessSeries: z.boolean() }))

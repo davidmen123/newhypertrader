@@ -2,11 +2,26 @@ import { useCallback, useEffect, useState } from "react";
 import { memberClient } from "./MemberLogin";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+function oneYearLater(date: string) {
+  if (!date) return "";
+  const [year, month, day] = date.split("-").map(Number);
+  const lastDay = new Date(year + 1, month, 0).getDate();
+  return `${year + 1}-${String(month).padStart(2, "0")}-${String(Math.min(day, lastDay)).padStart(2, "0")}T00:00`;
+}
+function localDateTime(iso: string | null) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
 type Rows = Awaited<ReturnType<typeof memberClient.courses.members.list.query>>;
 export default function MemberAdmin() {
   const [rows, setRows] = useState<Rows>([]),
     [emails, setEmails] = useState(""),
     [expires, setExpires] = useState(""),
+    [joined, setJoined] = useState(""),
+    [editingId, setEditingId] = useState(""),
+    [editJoined, setEditJoined] = useState(""),
+    [editExpires, setEditExpires] = useState(""),
     [accessLive, setAccessLive] = useState(true),
     [accessSeries, setAccessSeries] = useState(false),
     [busy, setBusy] = useState(false),
@@ -43,6 +58,7 @@ export default function MemberAdmin() {
                 ...(await memberClient.courses.members.grant.mutate({
                   emails: list.slice(index, index + 5),
                   accessLive, accessSeries,
+                  joinedOn: joined || null,
                   expiresAt: expires ? new Date(expires).toISOString() : null,
                 }))
               );
@@ -70,6 +86,9 @@ export default function MemberAdmin() {
           value={emails}
           onChange={e => setEmails(e.target.value)}
         />
+        <label className="block text-sm" htmlFor="grant-joined">加入日期（同批邮箱共用）</label>
+        <Input id="grant-joined" type="date" value={joined} onChange={e => { setJoined(e.target.value); setExpires(oneYearLater(e.target.value)); }} />
+        <p className="text-xs text-muted-foreground">选择加入日期后自动填入一年后的同日零点，可手动修改到期时间；2 月 29 日按次年 2 月 28 日计算。</p>
         <label className="block text-sm" htmlFor="grant-expiry">
           有效期至（留空为长期有效，按当前设备时区）
         </label>
@@ -122,6 +141,7 @@ export default function MemberAdmin() {
                       : r.expires_at && Date.parse(r.expires_at) <= Date.now()
                         ? "已到期"
                         : "有效"}
+                  <span className="block mt-1">加入：{r.joined_on || "未填写"}</span>
                   <span className="block mt-1">
                     {r.expires_at
                       ? new Date(r.expires_at).toLocaleString()
@@ -135,6 +155,13 @@ export default function MemberAdmin() {
                   finally { setBusy(false); }
                 }} />{label}</label>)}</div>}</td>
                 <td className="p-2">
+                  {r.role !== "admin" && <div className="mb-2">{editingId === r.id ? <div className="space-y-2">
+                    <label className="block">加入日期<Input type="date" value={editJoined} onChange={e => setEditJoined(e.target.value)} /></label>
+                    <label className="block">有效期至<Input type="datetime-local" value={editExpires} onChange={e => setEditExpires(e.target.value)} /></label>
+                    <button type="button" className="underline mr-3" onClick={() => setEditExpires(oneYearLater(editJoined))}>按加入日期计算一年</button>
+                    <Button size="sm" disabled={busy} onClick={async () => { setBusy(true); try { await memberClient.courses.members.setDates.mutate({ id: r.id, joinedOn: editJoined || null, expiresAt: editExpires ? new Date(editExpires).toISOString() : null }); setEditingId(""); setMessage("会员日期已更新。"); await load(); } catch (e) { setMessage(e instanceof Error ? e.message : "更新失败"); } finally { setBusy(false); } }}>保存日期</Button>
+                    <button type="button" className="ml-2 underline" onClick={() => setEditingId("")}>取消</button>
+                  </div> : <button type="button" className="underline" onClick={() => { setEditingId(r.id); setEditJoined(r.joined_on || ""); setEditExpires(localDateTime(r.expires_at)); }}>修改日期</button>}</div>}
                   {r.role !== "admin" && !r.revoked_at && (
                     <Button
                       size="sm"
