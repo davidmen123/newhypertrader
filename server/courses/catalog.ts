@@ -23,7 +23,8 @@ export const liveLessons = [
   { id: '110', topic: '以交易为生', broadcastDate: '', title: '「以交易为生」交易极简5步流程', duration: 5014, resolution: '', fps: 0, fileID: '5001834830671769902' },
   { id: '111', topic: '投资洞察', broadcastDate: '', title: 'QQQ和TQQQ的择时策略（前沿获奖论文解读）', duration: 5015, resolution: '', fps: 0, fileID: '5001834830707077901' },
   { id: '112', topic: '投资洞察', broadcastDate: '', title: '如何利用VCP交易法，参与二段主升浪', duration: 4967, resolution: '', fps: 0, fileID: '5001834830691257976' },
-  { id: '113', topic: '投资洞察', broadcastDate: '', title: '如何利用结构化产品构建现金流', duration: 4205, resolution: '', fps: 0, fileID: '5001834830750077256' },
+  { id: '114', topic: '双币赢', broadcastDate: '', title: '如何利用双币策略有效指数增强？', duration: 4274, resolution: '', fps: 0, fileID: '5001834830750098366' },
+  { id: '113', topic: '双币赢', broadcastDate: '', title: '如何利用结构化产品构建现金流', duration: 4205, resolution: '', fps: 0, fileID: '5001834830750077256' },
 ];
 export const allLessons = [...lessons, ...liveLessons];
 export function lessonSummary(lesson: typeof lessons[number] & { topic?: string; broadcastDate?: string }) {
