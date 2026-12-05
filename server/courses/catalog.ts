@@ -25,6 +25,9 @@ export const liveLessons = [
   { id: '112', topic: '投资洞察', broadcastDate: '', title: '如何利用VCP交易法，参与二段主升浪', duration: 4967, resolution: '', fps: 0, fileID: '5001834830691257976' },
   { id: '114', topic: '双币赢', broadcastDate: '', title: '如何利用双币策略有效指数增强？', duration: 4274, resolution: '', fps: 0, fileID: '5001834830750098366' },
   { id: '113', topic: '双币赢', broadcastDate: '', title: '如何利用结构化产品构建现金流', duration: 4205, resolution: '', fps: 0, fileID: '5001834830750077256' },
+  { id: '115', topic: '极简期权（外请嘉宾）', broadcastDate: '', title: '如何用简单期权策略，赚现金流或套保', duration: 3760, resolution: '', fps: 0, fileID: '5001834830750097955' },
+  { id: '116', topic: '极简期权（外请嘉宾）', broadcastDate: '', title: '神秘的期权和我们有什么关系', duration: 3780, resolution: '', fps: 0, fileID: '5001834830691277195' },
+  { id: '117', topic: '极简期权（外请嘉宾）', broadcastDate: '', title: '高波动市场，如何利用简单期权策略掘金', duration: 2987, resolution: '', fps: 0, fileID: '5001834830701543876' },
 ];
 export const allLessons = [...lessons, ...liveLessons];
 export function lessonSummary(lesson: typeof lessons[number] & { topic?: string; broadcastDate?: string }) {
