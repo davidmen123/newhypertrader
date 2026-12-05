@@ -16,6 +16,7 @@ export type CourseMember = {
   access_live?: boolean;
   access_series?: boolean;
   joined_on?: string | null;
+  wechat_name?: string | null;
   expires_at: string | null;
   revoked_at: string | null;
   created_at: string;
@@ -94,7 +95,8 @@ export async function grantMember(
   expiresAt: string | null,
   actor: CourseMember,
   access: { live: boolean; series: boolean },
-  joinedOn: string | null
+  joinedOn: string | null,
+  wechatName: string | null
 ) {
   email = normalizeEmail(email);
   const existing = await findMember("email", email);
@@ -148,11 +150,12 @@ export async function grantMember(
       method: existing ? "PATCH" : "POST",
       prefer: "return=representation",
       body: existing
-        ? { joined_on: joinedOn ?? existing.joined_on ?? null, expires_at: expiresAt, revoked_at: null, access_live: access.live, access_series: access.series }
+        ? { wechat_name: wechatName ?? existing.wechat_name ?? null, joined_on: joinedOn ?? existing.joined_on ?? null, expires_at: expiresAt, revoked_at: null, access_live: access.live, access_series: access.series }
         : {
             email,
             auth_user_id: userId,
             role: "member",
+            wechat_name: wechatName,
             joined_on: joinedOn,
             expires_at: expiresAt,
             access_live: access.live,
