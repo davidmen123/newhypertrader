@@ -131,6 +131,11 @@ export default function Courses() {
     return name === "投资洞察" || (topicCounts.get(name) ?? 0) < 2 ? "投资洞察" : name;
   };
   const topicLessons = liveTopic ? sortedLiveLessons?.filter(item => displayTopic(item.topic) === liveTopic).reverse() : undefined;
+  // The VCP lesson is the fourth installment of this topic, independently of broadcast date.
+  if (liveTopic === "以交易为生" && topicLessons) {
+    const vcpIndex = topicLessons.findIndex(item => item.id === "112");
+    if (vcpIndex >= 0) topicLessons.splice(3, 0, topicLessons.splice(vcpIndex, 1)[0]);
+  }
   const currentLessons = courseView === "live" ? (topicLessons ?? sortedLiveLessons) : catalog?.lessons;
   const lesson = currentLessons?.find(item => item.id === selected);
   const lessonDuration = lesson ? (playerDurations[lesson.id] || lesson.duration) : 0;
