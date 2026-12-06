@@ -496,6 +496,7 @@ export default function Courses() {
                     initialPosition={progress[selected]?.position ?? 0}
                     onProgress={saveProgress}
                     onDuration={onDuration}
+                    trackWatch={Boolean(member && member.role !== "admin")}
                   />
                 ) : (
                   <div className="aspect-video rounded-xl bg-muted flex flex-col items-center justify-center gap-3 text-muted-foreground">

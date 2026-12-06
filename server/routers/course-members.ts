@@ -219,6 +219,31 @@ export const courseMembersRouter = router({
       );
       return { ok: true };
     }),
+  watchRanking: courseAdminProcedure.query(async () => {
+    async function readAll<T>(table: string, select: string): Promise<T[]> {
+      const result: T[] = [];
+      for (let offset = 0; ; offset += 1000) {
+        const page = await supabaseRequest<T[]>(restPath(table, { select, order: table === "course_members" ? "id.asc" : "auth_user_id.asc,lesson_id.asc", limit: "1000", offset: String(offset) }), { admin: true });
+        result.push(...page);
+        if (page.length < 1000) return result;
+      }
+    }
+    const [members, stats] = await Promise.all([
+      readAll<CourseMember>("course_members", "*"),
+      readAll<{ auth_user_id: string; lesson_id: string; watched_seconds: number }>("course_watch_stats", "auth_user_id,lesson_id,watched_seconds"),
+    ]);
+    return members.filter(m => m.role !== "admin").map(m => {
+      const items = stats.filter(s => s.auth_user_id === m.auth_user_id && s.watched_seconds > 0);
+      return { id: m.id, email: m.email, wechatName: m.wechat_name ?? null, videos: items.length, seconds: items.reduce((sum, item) => sum + Number(item.watched_seconds), 0) };
+    }).filter(m => m.videos > 0).sort((a, b) => b.videos - a.videos || b.seconds - a.seconds);
+  }),
+  recordWatch: memberProcedure.input(z.object({ lessonId: z.string().regex(/^\d{2,6}$/), seconds: z.number().int().min(1).max(30) })).mutation(async ({ ctx, input }) => {
+    const lesson = allLessons.find(l => l.id === input.lessonId && l.fileID);
+    if (!lesson) throw new TRPCError({ code: "NOT_FOUND", message: "课程尚未开放" });
+    requireLessonAccess(ctx.courseMember, input.lessonId);
+    await supabaseRequest("/rest/v1/rpc/course_add_watch_time", { admin: true, method: "POST", body: { p_user: ctx.courseMember.auth_user_id, p_lesson: input.lessonId, p_seconds: input.seconds } });
+    return { ok: true };
+  }),
   progress: memberProcedure.query(async ({ ctx }) => {
     const rows = await supabaseRequest<
       { lesson_id: string; position: number; completed: boolean }[]

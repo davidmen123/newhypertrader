@@ -178,6 +178,13 @@ describe("whitelist member security", () => {
     expect(status.member).toMatchObject({ accessLive: true, accessSeries: false });
     await expect(caller.members.setAccess({ id: row.id, accessLive: true, accessSeries: true })).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
+  it("restricts viewing rankings to administrators and rejects unauthorized watch reports", async () => {
+    const caller = coursesRouter.createCaller(context());
+    await expect(caller.members.watchRanking()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    Object.assign(member!, { access_series: false });
+    await expect(caller.members.recordWatch({ lessonId: "01", seconds: 15 })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller.members.recordWatch({ lessonId: "01", seconds: 31 })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
   it("prevents students from managing the whitelist even when the legacy owner flag is true", async () => {
     await expect(
       coursesRouter.createCaller(context()).members.list()

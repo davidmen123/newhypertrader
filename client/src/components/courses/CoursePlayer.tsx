@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { memberClient } from "./MemberLogin";
 import { type TCPlayerInstance, loadTCPlayer } from "@/lib/tcplayer";
 import type { AppRouter } from "../../../../server/routers";
 import type { inferRouterOutputs } from "@trpc/server";
@@ -12,8 +13,10 @@ export default function CoursePlayer({
   onProgress,
   watermark,
   onDuration,
+  trackWatch,
 }: {
   watermark?: string;
+  trackWatch?: boolean;
   onDuration: (lessonId: string, duration: number) => void;
   grant: PlaybackGrant;
   subtitles: string;
@@ -29,6 +32,8 @@ export default function CoursePlayer({
     let player: TCPlayerInstance | undefined;
     let subtitleUrl: string | undefined;
     let lastSave = 0;
+    let previousTick = 0;
+    let pendingSeconds = 0;
     let watermarkTimer: ReturnType<typeof setInterval> | undefined;
     const container = host.current!;
     const save = (ended = false) => {
@@ -106,12 +111,20 @@ export default function CoursePlayer({
             player?.currentTime(initial.current);
         });
         player.on("timeupdate", () => {
+          const now = Date.now();
+          if (trackWatch && previousTick && now - previousTick < 3000) pendingSeconds += (now - previousTick) / 1000;
+          previousTick = now;
+          if (trackWatch && pendingSeconds >= 15) {
+            const seconds = Math.min(30, Math.floor(pendingSeconds));
+            pendingSeconds -= seconds;
+            void memberClient.courses.members.recordWatch.mutate({ lessonId: grant.lesson.id, seconds }).catch(() => {});
+          }
           if (Date.now() - lastSave >= 5000) {
             lastSave = Date.now();
             save();
           }
         });
-        player.on("pause", () => save());
+        player.on("pause", () => { previousTick = 0; save(); });
         player.on("seeked", () => save());
         player.on("ended", () => save(true));
         player.on("error", () =>
@@ -134,7 +147,7 @@ export default function CoursePlayer({
       container.replaceChildren();
       if (subtitleUrl) URL.revokeObjectURL(subtitleUrl);
     };
-  }, [grant, subtitles, onProgress, onDuration, watermark]);
+  }, [grant, subtitles, onProgress, onDuration, watermark, trackWatch]);
   return (
     <>
       <div
