@@ -237,7 +237,7 @@ export const courseMembersRouter = router({
       return { id: m.id, email: m.email, wechatName: m.wechat_name ?? null, videos: items.length, seconds: items.reduce((sum, item) => sum + Number(item.watched_seconds), 0) };
     }).filter(m => m.videos > 0).sort((a, b) => b.videos - a.videos || b.seconds - a.seconds);
   }),
-  recordWatch: memberProcedure.input(z.object({ lessonId: z.string().regex(/^\d{2,6}$/), seconds: z.number().int().min(1).max(30) })).mutation(async ({ ctx, input }) => {
+  recordWatch: memberProcedure.input(z.object({ lessonId: z.string().regex(/^\d{2,6}$/), seconds: z.number().int().min(1).max(300) })).mutation(async ({ ctx, input }) => {
     const lesson = allLessons.find(l => l.id === input.lessonId && l.fileID);
     if (!lesson) throw new TRPCError({ code: "NOT_FOUND", message: "课程尚未开放" });
     requireLessonAccess(ctx.courseMember, input.lessonId);

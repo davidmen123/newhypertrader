@@ -36,6 +36,12 @@ export default function CoursePlayer({
     let pendingSeconds = 0;
     let watermarkTimer: ReturnType<typeof setInterval> | undefined;
     const container = host.current!;
+    const flushWatch = () => {
+      const seconds = Math.min(300, Math.floor(pendingSeconds));
+      if (!trackWatch || seconds < 1) return;
+      pendingSeconds -= seconds;
+      void memberClient.courses.members.recordWatch.mutate({ lessonId: grant.lesson.id, seconds }).catch(() => {});
+    };
     const save = (ended = false) => {
       if (!player) return;
       const position = player.currentTime();
@@ -114,19 +120,15 @@ export default function CoursePlayer({
           const now = Date.now();
           if (trackWatch && previousTick && now - previousTick < 3000) pendingSeconds += (now - previousTick) / 1000;
           previousTick = now;
-          if (trackWatch && pendingSeconds >= 15) {
-            const seconds = Math.min(30, Math.floor(pendingSeconds));
-            pendingSeconds -= seconds;
-            void memberClient.courses.members.recordWatch.mutate({ lessonId: grant.lesson.id, seconds }).catch(() => {});
-          }
+          if (trackWatch && pendingSeconds >= 300) flushWatch();
           if (Date.now() - lastSave >= 5000) {
             lastSave = Date.now();
             save();
           }
         });
-        player.on("pause", () => { previousTick = 0; save(); });
+        player.on("pause", () => { previousTick = 0; flushWatch(); save(); });
         player.on("seeked", () => save());
-        player.on("ended", () => save(true));
+        player.on("ended", () => { previousTick = 0; flushWatch(); save(true); });
         player.on("error", () =>
           setError(
             "视频暂时无法播放，请重新载入；若仍失败，请检查腾讯云播放配置。"
@@ -136,10 +138,12 @@ export default function CoursePlayer({
       .catch(error => {
         if (!cancelled) setError(error.message);
       });
-    const pagehide = () => save();
+    const pagehide = () => { previousTick = 0; flushWatch(); save(); };
     window.addEventListener("pagehide", pagehide);
     return () => {
       cancelled = true;
+      previousTick = 0;
+      flushWatch();
       save();
       window.removeEventListener("pagehide", pagehide);
       clearInterval(watermarkTimer);

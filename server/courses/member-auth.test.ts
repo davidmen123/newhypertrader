@@ -183,7 +183,7 @@ describe("whitelist member security", () => {
     await expect(caller.members.watchRanking()).rejects.toMatchObject({ code: "FORBIDDEN" });
     Object.assign(member!, { access_series: false });
     await expect(caller.members.recordWatch({ lessonId: "01", seconds: 15 })).rejects.toMatchObject({ code: "FORBIDDEN" });
-    await expect(caller.members.recordWatch({ lessonId: "01", seconds: 31 })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(caller.members.recordWatch({ lessonId: "01", seconds: 301 })).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
   it("prevents students from managing the whitelist even when the legacy owner flag is true", async () => {
     await expect(
