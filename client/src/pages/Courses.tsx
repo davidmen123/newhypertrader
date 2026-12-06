@@ -426,6 +426,12 @@ export default function Courses() {
                 <div className="mt-6">
                   {liveTopic ? <button onClick={() => setLiveTopic(undefined)} className="text-sm mb-3 flex items-center gap-2"><ArrowLeft size={14} /> 全部专题 / {liveTopic}</button> : <p className="text-xs tracking-widest text-muted-foreground mb-2">最近更新</p>}
                   {(topicLessons ?? sortedLiveLessons!).map((item, topicIndex) => <button key={item.id} onClick={() => { setSelected(item.id); setLiveScreen("player"); }} className="w-full text-left flex gap-4 items-center py-5 border-b hover:bg-muted/30"><span className="w-20 shrink-0 text-xs text-muted-foreground">{liveTopic ? String(topicIndex + 1).padStart(2, "0") : item.broadcastDate || "日期待补充"}</span><span className="flex-1 min-w-0"><span className="block text-sm sm:text-base leading-7">{item.title}</span><span className="block mt-1 text-xs text-muted-foreground">{displayTopic(item.topic)} · {duration(playerDurations[item.id] || item.duration)}</span></span><span className="text-xs text-muted-foreground">播放 →</span></button>)}
+                  {liveBrowse === "time" && Array.from({ length: 3 }, (_, index) => (
+                    <div key={index} className="flex gap-4 items-center py-5 border-b text-muted-foreground">
+                      <span className="w-20 shrink-0 text-xs">待更新</span>
+                      <span className="text-sm sm:text-base">持续上传中，敬请等待</span>
+                    </div>
+                  ))}
                 </div>
               )}
             </section>
