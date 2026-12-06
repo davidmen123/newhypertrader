@@ -423,7 +423,7 @@ export default function Courses() {
               </div>
               {liveBrowse === "topics" && !liveTopic ? (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mt-6">
-                  {Array.from(new Set(catalog.liveLessons.map(item => displayTopic(item.topic)))).map((topic, i) => <button key={topic} onClick={() => setLiveTopic(topic)} className="glass-card text-left p-6 hover:bg-muted/40 transition-colors"><span className="text-xs text-muted-foreground tracking-widest">{String(i + 1).padStart(2, "0")} / 专题</span><span className="block mt-4 text-xl font-serif">{topic}</span><span className="block mt-3 text-xs text-muted-foreground">{catalog.liveLessons.filter(item => displayTopic(item.topic) === topic).length} 期回放　→</span></button>)}
+                  {Array.from(new Set(catalog.liveLessons.map(item => displayTopic(item.topic)))).map((topic, i) => <button key={topic} onClick={() => setLiveTopic(topic)} className="glass-card text-left p-6 hover:bg-muted/40 transition-colors"><span className="text-xs text-muted-foreground tracking-widest">{String(i + 1).padStart(2, "0")} / 专题</span><span className="block mt-4 text-xl font-serif">{topic}</span><span className="block mt-3 text-xs text-muted-foreground">{catalog.liveLessons.filter(item => displayTopic(item.topic) === topic).length} 节课程　→</span></button>)}
                 </div>
               ) : (
                 <div className="mt-6">
