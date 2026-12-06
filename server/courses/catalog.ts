@@ -34,6 +34,9 @@ export const liveLessons = [
   { id: '119', topic: '趋势跟踪/均线策略', broadcastDate: '', title: '趋势跟踪之格兰威尔八大法则', duration: 3700, resolution: '', fps: 0, fileID: '5001834830693950680' },
   { id: '120', topic: '趋势跟踪/均线策略', broadcastDate: '', title: '趋势跟踪之中小周期均线策略', duration: 3567, resolution: '', fps: 0, fileID: '5001834830710270541' },
   { id: '121', topic: '趋势跟踪/均线策略', broadcastDate: '', title: '趋势跟踪之大周期MA120策略', duration: 4472, resolution: '', fps: 0, fileID: '5001834830726740304' },
+  { id: '123', topic: '投资洞察', broadcastDate: '2026-03-30', title: '高频收租+价值布局：2026资产增长计划', duration: 2820, resolution: '', fps: 0, fileID: '5001834830671773163' },
+  { id: '124', topic: '投资洞察', broadcastDate: '2025-02-22', title: '25/02/22    如何使用交易所网格机器人详解', duration: 3579, resolution: '', fps: 0, fileID: '5001834830671773498' },
+  { id: '125', topic: '投资洞察', broadcastDate: '2024-07-20', title: '我的MEME之路：捕获链上MEME的正确姿势', duration: 5065, resolution: '', fps: 0, fileID: '5001834830707147358' },
 ];
 export const allLessons = [...lessons, ...liveLessons];
 export function lessonSummary(lesson: typeof lessons[number] & { topic?: string; broadcastDate?: string }) {
