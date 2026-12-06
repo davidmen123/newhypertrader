@@ -12,6 +12,7 @@ export const lessons = [
 ];
 // 按直播日期倒序填写；日期未知的课程保持此处的先后顺序。
 export const liveLessons = [
+  { id: '122', topic: 'Polymarket', broadcastDate: '2026-12-06', title: '从单腿到组合：远价 NO +顺势 Yes 的交易管理', duration: 4298, resolution: '', fps: 0, fileID: '5001834830750130775' },
   { id: '101', topic: 'Polymarket', broadcastDate: '', title: '年化近60%的PolyMarket低垂果实现金流极简策略', duration: 4360, resolution: '', fps: 0, fileID: '5001834830750024734' },
   { id: '102', topic: 'Polymarket', broadcastDate: '', title: '年化近60%的掘金工具Polymarket初认识', duration: 4527, resolution: '', fps: 0, fileID: '5001834830707014923' },
   { id: '105', topic: 'Leaps Call', broadcastDate: '', title: '国会山佩洛西的Leaps Call策略解读', duration: 4407, resolution: '', fps: 0, fileID: '5001834830750038554' },
