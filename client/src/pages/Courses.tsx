@@ -395,7 +395,7 @@ export default function Courses() {
                   <div className="h-36 sm:h-56 p-3 sm:p-5 flex flex-col justify-between text-white shadow-md" style={{ background: book.color }} aria-hidden="true">
                     <span className="text-[10px] tracking-widest opacity-80">{book.english}</span>
                     <span className="whitespace-pre-line font-serif text-xl sm:text-2xl leading-relaxed">{book.cover}</span>
-                    <span className="text-xs opacity-80">{book.id === "live" ? "三年精选" : "9 节体系课"}</span>
+                    <span className="text-xs opacity-80">{book.id === "live" ? "三年精选视频课程" : "9 节体系课"}</span>
                   </div>
                   <div>
                     <div className="text-xs tracking-widest" style={{ color: GOLD }}>{book.label}</div>
