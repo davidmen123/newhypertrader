@@ -428,7 +428,7 @@ export default function Courses() {
               ) : (
                 <div className="mt-6">
                   {liveTopic ? <button onClick={() => setLiveTopic(undefined)} className="text-sm mb-3 flex items-center gap-2"><ArrowLeft size={14} /> 全部专题 / {liveTopic}</button> : <p className="text-xs tracking-widest text-muted-foreground mb-2">已收录 {catalog.liveLessons.filter(item => item.available).length} 期 · 持续更新</p>}
-                  {(topicLessons ?? sortedLiveLessons!).map((item, topicIndex) => <button key={item.id} onClick={() => { setSelected(item.id); setLiveScreen("player"); }} className="w-full text-left flex gap-4 items-center py-5 border-b hover:bg-muted/30"><span className="w-20 shrink-0 text-xs text-muted-foreground">{liveTopic ? String(topicIndex + 1).padStart(2, "0") : "回放"}</span><span className="flex-1 min-w-0"><span className="block text-sm sm:text-base leading-7">{item.title}{liveBrowse === "time" && topicIndex === 0 && <span className="ml-2 inline-block rounded border border-amber-600/40 px-1.5 py-0.5 align-middle text-[10px] font-semibold leading-none tracking-wider text-amber-700 dark:text-amber-300">NEW</span>}</span><span className="block mt-1 text-xs text-muted-foreground">{displayTopic(item.topic)} · {duration(playerDurations[item.id] || item.duration)}</span></span><span className="text-xs text-muted-foreground">播放 →</span></button>)}
+                  {(topicLessons ?? sortedLiveLessons!).map((item, topicIndex) => <button key={item.id} onClick={() => { setSelected(item.id); setLiveScreen("player"); }} className="w-full text-left flex gap-4 items-center py-5 border-b hover:bg-muted/30"><span className="w-20 shrink-0 text-xs text-muted-foreground">{liveTopic ? `第 ${topicIndex + 1} 期` : String(topicIndex + 1).padStart(2, "0")}</span><span className="flex-1 min-w-0"><span className="block text-sm sm:text-base leading-7">{item.title}{liveBrowse === "time" && topicIndex === 0 && <span className="ml-2 inline-block rounded border border-amber-600/40 px-1.5 py-0.5 align-middle text-[10px] font-semibold leading-none tracking-wider text-amber-700 dark:text-amber-300">NEW</span>}</span><span className="block mt-1 text-xs text-muted-foreground">{displayTopic(item.topic)} · {duration(playerDurations[item.id] || item.duration)}</span></span><span className="text-xs text-muted-foreground">播放 →</span></button>)}
                   {liveBrowse === "time" && Array.from({ length: 3 }, (_, index) => (
                     <div key={index} className="flex gap-4 items-center py-5 border-b text-muted-foreground">
                       <span className="w-20 shrink-0 text-xs">待更新</span>
@@ -628,7 +628,7 @@ export default function Courses() {
                             color: selected === item.id ? GOLD : undefined,
                           }}
                         >
-                          {courseView === "live" ? (liveTopic ? String(currentLessons!.findIndex(entry => entry.id === item.id) + 1).padStart(2, "0") : "回放") : item.id}
+                          {courseView === "live" ? (liveTopic ? `第 ${currentLessons!.findIndex(entry => entry.id === item.id) + 1} 期` : "回放") : item.id}
                         </span>
                         <div className="min-w-0 flex-1">
                           <span className="text-sm leading-6 block">
