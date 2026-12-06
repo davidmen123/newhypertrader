@@ -26,10 +26,13 @@ export default function MemberAdmin() {
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [ranking, setRanking] = useState<Awaited<ReturnType<typeof memberClient.courses.members.watchRanking.query>>>([]),
-    [rankingError, setRankingError] = useState("");
+    [rankingError, setRankingError] = useState(""),
+    [replays, setReplays] = useState<Awaited<ReturnType<typeof memberClient.courses.members.replayDates.query>>>([]),
+    [replayError, setReplayError] = useState("");
   const load = useCallback(async () => {
     try {
       setRows(await memberClient.courses.members.list.query());
+      try { setReplays(await memberClient.courses.members.replayDates.query()); setReplayError(""); } catch { setReplayError("课程日期加载失败，请检查数据库配置。"); }
       try { setRanking(await memberClient.courses.members.watchRanking.query()); setRankingError(""); } catch { setRankingError("观看统计暂不可用，请检查数据库配置。"); }
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "加载失败");
@@ -46,6 +49,11 @@ export default function MemberAdmin() {
         {rankingError && <p role="alert" className="text-sm mt-2">{rankingError}</p>}
         {!rankingError && ranking.length === 0 && <p className="text-sm mt-3">暂无观看记录</p>}
         <ol className="mt-3">{ranking.map((r, i) => <li key={r.id} className="border-t py-3 text-sm flex flex-wrap gap-x-5 gap-y-1"><span>{i + 1}</span><span className="flex-1">{r.wechatName || "未填写微信名"} · {r.email}</span><span>{r.videos} 个视频</span><span>{Math.floor(r.seconds / 3600)} 小时 {Math.floor(r.seconds % 3600 / 60)} 分钟</span></li>)}</ol>
+      </details>
+      <details className="mt-5 border rounded-lg p-4"><summary className="text-sm">直播日期管理</summary>
+        <p className="text-xs text-muted-foreground mt-3">仅管理员可见；填写后用于时间排序，日期未知的课程排在已填写日期的课程之后。保存后刷新课程中心查看新排序。</p>
+        {replayError && <p role="alert" className="text-sm mt-2">{replayError}</p>}
+        <div className="mt-3">{replays.map(item => <div key={item.id} className="flex flex-wrap gap-3 items-center border-t py-3"><span className="text-sm flex-1 min-w-40">{item.title}</span><Input aria-label={`${item.title}直播日期`} className="w-auto" type="date" value={item.date || ""} onChange={e => setReplays(rows => rows.map(row => row.id === item.id ? { ...row, date: e.target.value || null } : row))} /><Button size="sm" disabled={busy} onClick={async () => { setBusy(true); try { await memberClient.courses.members.setReplayDate.mutate({ lessonId: item.id, date: item.date }); setMessage("直播日期已保存，刷新页面后更新排序。"); } catch (e) { setMessage(e instanceof Error ? e.message : "保存失败"); } finally { setBusy(false); } }}>保存</Button></div>)}</div>
       </details>
       <form
         className="mt-5 space-y-4"

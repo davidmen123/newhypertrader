@@ -30,7 +30,7 @@ import {
   writeCourseSession,
 } from "../courses/member-session.js";
 import { requireLessonAccess } from "../courses/entitlements.js";
-import { allLessons } from "../courses/catalog.js";
+import { allLessons, liveLessons } from "../courses/catalog.js";
 const email = z.string().trim().email().max(254).transform(normalizeEmail);
 const expiration = z
   .string()
@@ -219,6 +219,17 @@ export const courseMembersRouter = router({
       );
       return { ok: true };
     }),
+  replayDates: courseAdminProcedure.query(async () => {
+    const rows = await supabaseRequest<{ lesson_id: string; broadcast_date: string | null }[]>(restPath("course_replay_dates", { select: "lesson_id,broadcast_date", limit: "1000" }), { admin: true });
+    const dates = new Map(rows.map(row => [row.lesson_id, row.broadcast_date]));
+    return liveLessons.map(item => ({ id: item.id, title: item.title, date: dates.has(item.id) ? dates.get(item.id) ?? null : item.broadcastDate || null }));
+  }),
+  setReplayDate: courseAdminProcedure.input(z.object({ lessonId: z.string(), date: z.string().date().nullable() })).mutation(async ({ ctx, input }) => {
+    if (!liveLessons.some(item => item.id === input.lessonId)) throw new TRPCError({ code: "NOT_FOUND", message: "回放不存在" });
+    await supabaseRequest(restPath("course_replay_dates", { on_conflict: "lesson_id" }), { admin: true, method: "POST", prefer: "resolution=merge-duplicates", body: { lesson_id: input.lessonId, broadcast_date: input.date, updated_at: new Date().toISOString() } });
+    await audit(ctx.courseMember.auth_user_id, "replay_date_changed");
+    return { ok: true };
+  }),
   watchRanking: courseAdminProcedure.query(async () => {
     async function readAll<T>(table: string, select: string): Promise<T[]> {
       const result: T[] = [];

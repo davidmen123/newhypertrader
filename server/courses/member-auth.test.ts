@@ -63,7 +63,7 @@ beforeEach(() => {
           refresh_token: "private-refresh",
           expires_in: 3600,
         });
-      if (u.pathname === "/rest/v1/course_progress") return Response.json([]);
+      if (u.pathname === "/rest/v1/course_progress" || u.pathname === "/rest/v1/course_replay_dates") return Response.json([]);
       throw Error("Unexpected request");
     })
   );
@@ -184,6 +184,13 @@ describe("whitelist member security", () => {
     Object.assign(member!, { access_series: false });
     await expect(caller.members.recordWatch({ lessonId: "01", seconds: 15 })).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(caller.members.recordWatch({ lessonId: "01", seconds: 301 })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+  it("keeps replay dates and editing restricted to admins", async () => {
+    const caller = coursesRouter.createCaller(context());
+    const catalog = await caller.catalog();
+    expect(catalog.liveLessons.every(item => item.broadcastDate === null)).toBe(true);
+    await expect(caller.members.replayDates()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller.members.setReplayDate({ lessonId: "122", date: "2026-12-06" })).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
   it("prevents students from managing the whitelist even when the legacy owner flag is true", async () => {
     await expect(

@@ -6,6 +6,7 @@ import { vodDurations } from '../courses/vod-metadata.js';
 import { requireLessonAccess } from "../courses/entitlements.js";
 import { readMaterial } from "../courses/materials.js";
 
+import { memberAuthEnabled, restPath, supabaseRequest } from "../courses/supabase.js";
 import { courseProcedure } from "../courses/procedures.js";
 import { courseMembersRouter } from "./course-members.js";
 
@@ -14,12 +15,15 @@ export const coursesRouter = router({
   members: courseMembersRouter,
   catalog: courseProcedure.query(async () => {
     const durations = await vodDurations();
+    const dateRows = memberAuthEnabled() ? await supabaseRequest<{ lesson_id: string; broadcast_date: string | null }[]>(restPath("course_replay_dates", { select: "lesson_id,broadcast_date", limit: "1000" }), { admin: true }) : [];
+    const dates = new Map(dateRows.map(row => [row.lesson_id, row.broadcast_date]));
+    const orderedLive = liveLessons.slice().sort((a, b) => (dates.get(b.id) ?? (dates.has(b.id) ? "" : b.broadcastDate)).localeCompare(dates.get(a.id) ?? (dates.has(a.id) ? "" : a.broadcastDate)));
     const summary = (lesson: typeof lessons[number]) => ({ ...lessonSummary(lesson), duration: durations.get(lesson.id) ?? lesson.duration });
     return ({
     title: "从混乱到规则：交易决策体系课",
     subtitle: "用概率思维构建交易系统",
     lessons: lessons.map(summary),
-    liveLessons: liveLessons.map(summary),
+    liveLessons: orderedLive.map(item => ({ ...summary(item), broadcastDate: null })),
   });
   }),
   testPlayback: courseProcedure.mutation(({ ctx }) => { requireLessonAccess(ctx.courseMember, "01"); return createTestPlayback(); }),

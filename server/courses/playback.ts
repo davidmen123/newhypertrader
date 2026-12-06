@@ -39,5 +39,5 @@ export function createTestPlayback(env: NodeJS.ProcessEnv = process.env, now = M
   const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
   const data = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode(payload)}`;
   const psign = `${data}.${createHmac('sha256', key).update(data).digest('base64url')}`;
-  return { lesson: lessonSummary(lesson), appID, fileID, licenseUrl, psign, expiresAt };
+  return { lesson: { ...lessonSummary(lesson), broadcastDate: null }, appID, fileID, licenseUrl, psign, expiresAt };
 }
