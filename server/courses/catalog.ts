@@ -4,10 +4,11 @@ export const lessons = [
   { id: '02', title: '市场结构：趋势、震荡与转折识别', duration: 5671, resolution: '1920×1080', fps: 0, fileID: '5001834830723754760' },
   { id: '03', title: '关键位置：支撑阻力和筹码密集区', duration: 4045, resolution: '', fps: 0, fileID: '5001834830694711871' },
   { id: '04', title: '价格行为：K线信号如何服务于决策', duration: 5460, resolution: '', fps: 0, fileID: '5001834830723762807' },
-  ...Array.from({ length: 5 }, (_, index) => ({
-    id: String(index + 5).padStart(2, '0'), title: `第 ${String(index + 5).padStart(2, '0')} 节 · 待更新`,
-    duration: 0, resolution: '', fps: 0, fileID: '',
-  })),
+  { id: '05', title: '量价关系：成交量如何辅助交易决策', duration: 4021, resolution: '', fps: 0, fileID: '5001834830750099683' },
+  { id: '06', title: '交易计划：入场、止损、止盈和仓位', duration: 5218, resolution: '', fps: 0, fileID: '5001834830723850709' },
+  { id: '07', title: '交易执行：从计划到复盘的单笔闭环', duration: 4228, resolution: '', fps: 0, fileID: '5001834830750098847' },
+  { id: '08', title: '风险管理：先活下来再谈收益', duration: 4012, resolution: '', fps: 0, fileID: '5001834830750102004' },
+  { id: '09', title: '复盘与回顾及课程答疑', duration: 6967, resolution: '', fps: 0, fileID: '5001834830723850318' },
 ];
 // 按直播日期倒序填写；日期未知的课程保持此处的先后顺序。
 export const liveLessons = [
