@@ -415,8 +415,8 @@ export default function Courses() {
               <button onClick={() => setCourseView("library")} className="mb-5 min-h-11 text-sm flex items-center gap-2"><ArrowLeft size={15} /> 返回课程中心</button>
               <h2 className="text-2xl font-serif">内部私享会</h2>
               <p className="mt-2 text-sm text-muted-foreground">专题课程、市场观察、直播答疑</p>
-              <div className="mt-7 flex gap-7 border-b" role="tablist" aria-label="课程浏览方式">
-                {([ ["time", "按时间浏览"], ["topics", "按专题浏览"] ] as const).map(([value, label]) => <button key={value} role="tab" aria-selected={liveBrowse === value} onClick={() => { setLiveBrowse(value); setLiveTopic(undefined); }} className={`py-3 text-sm border-b-2 ${liveBrowse === value ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}>{label}</button>)}
+              <div className="mt-7 grid grid-cols-2 gap-3 sm:flex" role="tablist" aria-label="课程浏览方式">
+                {([ ["time", "按时间浏览", Clock3], ["topics", "按专题浏览", ListVideo] ] as const).map(([value, label, Icon]) => <button key={value} type="button" role="tab" aria-selected={liveBrowse === value} onClick={() => { setLiveBrowse(value); setLiveTopic(undefined); }} className={`min-h-12 sm:min-w-40 rounded-lg border px-4 py-3 text-sm font-medium flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${liveBrowse === value ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-muted"}`}><Icon size={16} aria-hidden="true" />{label}</button>)}
               </div>
               {liveBrowse === "topics" && !liveTopic ? (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mt-6">
