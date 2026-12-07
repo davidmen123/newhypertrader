@@ -25,6 +25,7 @@ export default function MemberAdmin() {
     [accessSeries, setAccessSeries] = useState(false),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
+    [statusFilter, setStatusFilter] = useState<"active" | "revoked" | "expired">("active"),
     [ranking, setRanking] = useState<Awaited<ReturnType<typeof memberClient.courses.members.watchRanking.query>>>([]),
     [rankingError, setRankingError] = useState(""),
     [replays, setReplays] = useState<Awaited<ReturnType<typeof memberClient.courses.members.replayDates.query>>>([]),
@@ -41,6 +42,8 @@ export default function MemberAdmin() {
   useEffect(() => {
     void load();
   }, [load]);
+  const statusOf = (r: Rows[number]) => r.revoked_at ? "revoked" : r.expires_at && Date.parse(r.expires_at) <= Date.now() ? "expired" : "active";
+  const visibleRows = rows.filter(r => statusOf(r) === statusFilter);
   return (
     <details className="glass-card p-5 mb-6">
       <summary className="cursor-pointer text-sm">会员授权管理</summary>
@@ -107,6 +110,10 @@ export default function MemberAdmin() {
           {message}
         </p>
       )}
+      <div className="flex flex-wrap gap-2 mt-5" aria-label="会员状态筛选">
+        {([ ["active", "在期"], ["revoked", "已撤销"], ["expired", "已过期"] ] as const).map(([status, label]) => <button key={status} type="button" aria-pressed={statusFilter === status} onClick={() => setStatusFilter(status)} className={`rounded-md border px-3 py-2 text-sm ${statusFilter === status ? "bg-primary text-primary-foreground border-primary" : "bg-card hover:bg-muted"}`}>{label}（{rows.filter(r => statusOf(r) === status).length}）</button>)}
+      </div>
+      {visibleRows.length === 0 && <p className="mt-4 text-sm text-muted-foreground">此分类暂无会员。</p>}
       <div className="overflow-x-auto mt-5">
         <table className="w-full text-left text-xs">
           <thead>
@@ -119,7 +126,7 @@ export default function MemberAdmin() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r, index) => (
+            {visibleRows.map((r, index) => (
               <tr key={r.id} className="border-t">
                 <td className="p-2">{index + 1}</td>
                 <td className="p-2">
