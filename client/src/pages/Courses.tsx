@@ -134,6 +134,13 @@ export default function Courses() {
     const tailIds = ["125", "124"];
     const tail = tailIds.flatMap(id => topicLessons.filter(item => item.id === id));
     topicLessons.splice(0, topicLessons.length, ...topicLessons.filter(item => !tailIds.includes(item.id)), ...tail);
+    const adjacentIds = ["123", "126"];
+    const adjacent = adjacentIds.flatMap(id => topicLessons.filter(item => item.id === id));
+    const rest = topicLessons.filter(item => !adjacentIds.includes(item.id));
+    const anchor = rest.findIndex(item => item.id === "106");
+    if (anchor >= 0) rest.splice(anchor + 1, 0, ...adjacent);
+    else rest.push(...adjacent);
+    topicLessons.splice(0, topicLessons.length, ...rest);
   }
   // The VCP lesson is the fourth installment of this topic, independently of broadcast date.
   if (liveTopic === "以交易为生" && topicLessons) {

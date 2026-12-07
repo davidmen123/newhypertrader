@@ -37,6 +37,7 @@ export const liveLessons = [
   { id: '123', topic: '投资洞察', broadcastDate: '2026-03-30', title: '高频收租+价值布局：2026资产增长计划', duration: 2820, resolution: '', fps: 0, fileID: '5001834830671773163' },
   { id: '124', topic: '投资洞察', broadcastDate: '2025-02-22', title: '如何使用交易所网格机器人详解', duration: 3579, resolution: '', fps: 0, fileID: '5001834830671773498' },
   { id: '125', topic: '投资洞察', broadcastDate: '2024-07-20', title: '我的MEME之路：捕获链上MEME的正确姿势（外请嘉宾）', duration: 5065, resolution: '', fps: 0, fileID: '5001834830707147358' },
+  { id: '126', topic: '投资洞察', broadcastDate: '2025-12-20', title: '2026四大认知升级', duration: 5324, resolution: '', fps: 0, fileID: '5001834830707098188' },
 ];
 export const allLessons = [...lessons, ...liveLessons];
 export function lessonSummary(lesson: typeof lessons[number] & { topic?: string; broadcastDate?: string }) {
