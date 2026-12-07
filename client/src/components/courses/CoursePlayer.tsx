@@ -11,11 +11,9 @@ export default function CoursePlayer({
   subtitles,
   initialPosition,
   onProgress,
-  watermark,
   onDuration,
   trackWatch,
 }: {
-  watermark?: string;
   trackWatch?: boolean;
   onDuration: (lessonId: string, duration: number) => void;
   grant: PlaybackGrant;
@@ -34,7 +32,6 @@ export default function CoursePlayer({
     let lastSave = 0;
     let previousTick = 0;
     let pendingSeconds = 0;
-    let watermarkTimer: ReturnType<typeof setInterval> | undefined;
     const container = host.current!;
     const flushWatch = () => {
       const seconds = Math.min(300, Math.floor(pendingSeconds));
@@ -71,26 +68,6 @@ export default function CoursePlayer({
           playbackRates: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2],
         });
         player.on("ready", () => {
-          if (watermark && video.parentElement) {
-            const mark = document.createElement("div");
-            mark.textContent = watermark;
-            Object.assign(mark.style, {
-              position: "absolute",
-              zIndex: "5",
-              pointerEvents: "none",
-              color: "rgba(255,255,255,.55)",
-              fontSize: "clamp(10px,1.2vw,14px)",
-              textShadow: "0 1px 3px #000",
-              maxWidth: "85%",
-            });
-            video.parentElement.appendChild(mark);
-            const move = () => {
-              mark.style.left = `${5 + Math.random() * 15}%`;
-              mark.style.top = `${10 + Math.random() * 55}%`;
-            };
-            move();
-            watermarkTimer = setInterval(move, 20000);
-          }
           if (subtitles) {
             subtitleUrl = URL.createObjectURL(
               new Blob([subtitles], { type: "text/vtt" })
@@ -146,12 +123,11 @@ export default function CoursePlayer({
       flushWatch();
       save();
       window.removeEventListener("pagehide", pagehide);
-      clearInterval(watermarkTimer);
       player?.dispose();
       container.replaceChildren();
       if (subtitleUrl) URL.revokeObjectURL(subtitleUrl);
     };
-  }, [grant, subtitles, onProgress, onDuration, watermark, trackWatch]);
+  }, [grant, subtitles, onProgress, onDuration, trackWatch]);
   return (
     <>
       <div

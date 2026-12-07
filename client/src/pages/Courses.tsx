@@ -503,11 +503,6 @@ export default function Courses() {
                   <CoursePlayer
                     key={`${grant.lesson.id}:${grant.psign}`}
                     grant={grant}
-                    watermark={
-                      member
-                        ? `${member.maskedEmail} · ${member.memberNumber}`
-                        : undefined
-                    }
                     subtitles={subtitles}
                     initialPosition={progress[selected]?.position ?? 0}
                     onProgress={saveProgress}
