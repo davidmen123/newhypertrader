@@ -111,6 +111,7 @@ export default function MemberAdmin() {
         <table className="w-full text-left text-xs">
           <thead>
             <tr>
+              <th className="p-2">序号</th>
               <th className="p-2">邮箱 / 会员编号</th>
               <th className="p-2">状态 / 有效期</th>
               <th className="p-2">课程权益</th>
@@ -118,8 +119,9 @@ export default function MemberAdmin() {
             </tr>
           </thead>
           <tbody>
-            {rows.map(r => (
+            {rows.map((r, index) => (
               <tr key={r.id} className="border-t">
+                <td className="p-2">{index + 1}</td>
                 <td className="p-2">
                   {r.email}
                   <span className="block mt-1">微信名：{r.wechat_name || "未填写"}</span>
