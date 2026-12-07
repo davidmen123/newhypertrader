@@ -142,6 +142,7 @@ export default function Courses() {
     else rest.push(...adjacent);
     topicLessons.splice(0, topicLessons.length, ...rest);
   }
+  if (liveTopic === "极简期权（外请嘉宾）" && topicLessons) topicLessons.reverse();
   // The VCP lesson is the fourth installment of this topic, independently of broadcast date.
   if (liveTopic === "以交易为生" && topicLessons) {
     const vcpIndex = topicLessons.findIndex(item => item.id === "112");
