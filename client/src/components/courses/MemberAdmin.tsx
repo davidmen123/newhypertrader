@@ -119,7 +119,7 @@ export default function MemberAdmin() {
           <thead>
             <tr>
               <th className="p-2">序号</th>
-              <th className="p-2">邮箱 / 会员编号</th>
+              <th className="p-2">邮箱 / 微信名</th>
               <th className="p-2">状态 / 有效期</th>
               <th className="p-2">课程权益</th>
               <th className="p-2">操作</th>
@@ -132,9 +132,6 @@ export default function MemberAdmin() {
                 <td className="p-2">
                   {r.email}
                   <span className="block mt-1">微信名：{r.wechat_name || "未填写"}</span>
-                  <span className="block text-muted-foreground mt-1">
-                    {r.member_number}
-                  </span>
                 </td>
                 <td className="p-2">
                   {r.role === "admin"
