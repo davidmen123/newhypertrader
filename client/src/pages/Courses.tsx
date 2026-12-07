@@ -35,7 +35,7 @@ import MemberLogin, {
   type MemberIdentity,
   memberClient,
 } from "@/components/courses/MemberLogin";
-import MemberAdmin from "@/components/courses/MemberAdmin";
+import { Link } from "wouter";
 const GOLD = "rgb(185 151 77)";
 function duration(seconds: number) {
   if (!seconds) return "时长待补充";
@@ -400,7 +400,7 @@ export default function Courses() {
         </section>
       ) : (
         <>
-          {member?.role === "admin" && <MemberAdmin />}
+          {member?.role === "admin" && <div className="flex justify-end mb-5"><Link href="/courses/admin" className="inline-flex min-h-11 items-center rounded-md border px-4 text-sm hover:bg-muted">管理后台 →</Link></div>}
           {courseView === "library" ? (
             <div className="space-y-0 border-t">
               {[

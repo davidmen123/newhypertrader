@@ -14,6 +14,7 @@ import Analytics from "./pages/Analytics";
 import Faq from "./pages/Faq";
 import About from "./pages/About";
 import Courses from "./pages/Courses";
+import CourseAdmin from "./pages/CourseAdmin";
 import SidebarDemo from "./pages/SidebarDemo";
 import { trpc } from "@/lib/trpc";
 
@@ -23,6 +24,7 @@ function Router() {
       <Route path={"/"} component={Home} />
       <Route path={"/deribit"} component={Deribit} />
       <Route path={"/courses"} component={Courses} />
+      <Route path={"/courses/admin"} component={CourseAdmin} />
       <Route path={"/faq"} component={Faq} />
       <Route path={"/about"} component={About} />
       <Route path={"/analytics"} component={Analytics} />

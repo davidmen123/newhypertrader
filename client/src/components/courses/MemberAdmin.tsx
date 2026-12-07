@@ -45,7 +45,7 @@ export default function MemberAdmin() {
   const statusOf = (r: Rows[number]) => r.revoked_at ? "revoked" : r.expires_at && Date.parse(r.expires_at) <= Date.now() ? "expired" : "active";
   const visibleRows = rows.filter(r => statusOf(r) === statusFilter);
   return (
-    <details className="glass-card p-5 mb-6">
+    <details open className="glass-card p-5 mb-6">
       <summary className="cursor-pointer text-sm">会员授权管理</summary>
       <details className="mt-5 border rounded-lg p-4"><summary className="text-sm">会员观看排行</summary>
         <p className="text-xs text-muted-foreground mt-3">按观看过的视频数量排序；数量相同时按累计观看时间排序。仅统计功能上线后的播放，时长为估算值。</p>
