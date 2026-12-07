@@ -126,14 +126,14 @@ export default function Courses() {
   }
   const displayTopic = (topic: string | null) => {
     const name = topic || "投资洞察";
-    return name === "网格机器人" ? name : name === "投资洞察" || (topicCounts.get(name) ?? 0) < 2 ? "投资洞察" : name;
+    return name === "投资洞察" || (topicCounts.get(name) ?? 0) < 2 ? "投资洞察" : name;
   };
   const topicLessons = liveTopic ? sortedLiveLessons?.filter(item => displayTopic(item.topic) === liveTopic).reverse() : undefined;
-  // Later archival additions follow the existing investment insights lessons.
+  // Keep the guest MEME and grid sessions at the end of investment insights.
   if (liveTopic === "投资洞察" && topicLessons) {
-    const laterIds = new Set(["123", "125"]);
-    const later = topicLessons.filter(item => laterIds.has(item.id));
-    topicLessons.splice(0, topicLessons.length, ...topicLessons.filter(item => !laterIds.has(item.id)), ...later);
+    const tailIds = ["125", "124"];
+    const tail = tailIds.flatMap(id => topicLessons.filter(item => item.id === id));
+    topicLessons.splice(0, topicLessons.length, ...topicLessons.filter(item => !tailIds.includes(item.id)), ...tail);
   }
   // The VCP lesson is the fourth installment of this topic, independently of broadcast date.
   if (liveTopic === "以交易为生" && topicLessons) {
