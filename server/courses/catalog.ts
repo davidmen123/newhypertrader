@@ -29,7 +29,7 @@ export const liveLessons = [
   { id: '113', topic: '双币赢', broadcastDate: '', title: '如何利用结构化产品构建现金流', duration: 4205, resolution: '', fps: 0, fileID: '5001834830750077256' },
   { id: '115', topic: '极简期权（外请嘉宾）', broadcastDate: '', title: '如何用简单期权策略，赚现金流或套保', duration: 3760, resolution: '', fps: 0, fileID: '5001834830750097955' },
   { id: '116', topic: '极简期权（外请嘉宾）', broadcastDate: '', title: '神秘的期权和我们有什么关系', duration: 3780, resolution: '', fps: 0, fileID: '5001834830691277195' },
-  { id: '117', topic: '极简期权（外请嘉宾）', broadcastDate: '', title: '高波动市场，如何利用简单期权策略掘金', duration: 2987, resolution: '', fps: 0, fileID: '5001834830701543876' },
+  { id: '117', topic: '极简期权（外请嘉宾）', broadcastDate: '', title: '高波动市场，如何利用简单期权策略掘金', duration: 2987, resolution: '', fps: 0, fileID: '5001834831258268458' },
   { id: '118', topic: '趋势跟踪/均线策略', broadcastDate: '', title: '趋势跟踪之四个经典骑牛策略', duration: 5460, resolution: '', fps: 0, fileID: '5001834830726740835' },
   { id: '119', topic: '趋势跟踪/均线策略', broadcastDate: '', title: '趋势跟踪之格兰威尔八大法则', duration: 3700, resolution: '', fps: 0, fileID: '5001834830693950680' },
   { id: '120', topic: '趋势跟踪/均线策略', broadcastDate: '', title: '趋势跟踪之中小周期均线策略', duration: 3567, resolution: '', fps: 0, fileID: '5001834830710270541' },
