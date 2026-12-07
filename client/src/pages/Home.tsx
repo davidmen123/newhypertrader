@@ -170,7 +170,7 @@ export default function Home() {
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-6">
                 <nav aria-label={lang === "zh" ? "主导航" : "Main navigation"} className="flex items-center gap-4 sm:gap-6 text-sm">
                   <Link href="/" aria-current="page" className="py-2 border-b-2 border-primary">{lang === "zh" ? "实盘看板" : "Dashboard"}</Link>
-                  <Link href="/courses" className="py-2 text-muted-foreground hover:text-foreground transition-colors">{lang === "zh" ? "会员中心" : "Members"}</Link>
+                  <Link href="/courses" className="py-2 text-muted-foreground hover:text-foreground transition-colors">{lang === "zh" ? "课程中心" : "Courses"}</Link>
                   <Link href="/about" className="py-2 text-muted-foreground hover:text-foreground transition-colors">{lang === "zh" ? "社群介绍" : "Community"}</Link>
                 </nav>
                 <div className="flex items-center gap-1.5">
