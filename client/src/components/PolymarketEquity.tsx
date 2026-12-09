@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { fillEquityGaps } from "@/lib/fillEquityGaps";
 import { monthlyEquity } from "@/lib/monthlyEquity";
+import { polymarketMetrics } from "@/lib/polymarketMetrics";
 import { periodReturn } from "@/lib/periodReturn";
 import {
   Area,
@@ -50,6 +51,7 @@ export default function PolymarketEquity() {
   const history = trpc.polymarket.history.useQuery(undefined, {
     refetchInterval: 60_000,
   });
+  const closed = trpc.polymarket.closedStats.useQuery(undefined, { refetchInterval: 300_000, retry: false });
   const utils = trpc.useUtils();
   const [mode, setMode] = useState<CurveMode>("equity");
   const [period, setPeriod] = useState<number | null>(null);
@@ -80,6 +82,7 @@ export default function PolymarketEquity() {
     if (!points.some(point => point.ts === cut - 1)) ensureMonthEnd.mutate();
   }, [history.isSuccess]);
   const latest = points.at(-1);
+  const metrics = polymarketMetrics(points);
   const filledPoints = fillEquityGaps(points);
   const months = monthlyEquity(
     filledPoints,
@@ -191,6 +194,17 @@ export default function PolymarketEquity() {
           </p>
         </div>
       )}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        {[
+          ["年化收益率", metrics.annual === null ? "数据不足" : `${(metrics.annual * 100).toFixed(2)}%`],
+          ["胜率", closed.data?.winRate == null ? "数据不足" : `${(closed.data.winRate * 100).toFixed(2)}%`],
+          ["盈亏比", closed.data?.payoff == null ? "数据不足" : closed.data.payoff.toFixed(2)],
+          ["夏普比率", metrics.sharpe == null ? "数据不足" : metrics.sharpe.toFixed(2)],
+          ["卡玛比率", metrics.calmar == null ? "数据不足" : metrics.calmar.toFixed(2)],
+        ].map(([label, value]) => <div key={label} className="rounded-lg p-3 border bg-card"><div className="text-xs text-muted-foreground">{label}</div><div className="mt-2 text-lg num-display">{value}</div></div>)}
+      </div>
+      <p className="text-xs text-muted-foreground leading-6">年化按首末净值和实际天数计算；卡玛为年化收益除以已记录净值最大回撤。夏普采用相邻 UTC 日收益、无风险利率 0%，至少 30 个日收益样本。基于无额外充提；净值记录间断可能低估回撤。胜率及盈亏比按已结束仓位已实现盈亏计算，持平仓位不计胜率；未平仓或未结算仓位不包含在内。{closed.data ? ` 已结束仓位 ${closed.data.count} 个。` : ""}</p>
+      {closed.error && <p role="alert" className="text-xs text-red-500">已结束仓位统计暂不可用：{closed.error.message}</p>}
       <div
         role="group"
         aria-label="曲线展示形式"

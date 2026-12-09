@@ -97,6 +97,24 @@ export const polymarketRouter = router({
       updatedAt: Number(row.updated_at),
     }));
   }),
+  closedStats: ownerProcedure.query(async () => {
+    const values: number[] = [];
+    for (let offset = 0; offset <= 10000; offset += 50) {
+      const response = await fetch(`https://data-api.polymarket.com/closed-positions?user=${POLYMARKET_WALLET}&limit=50&offset=${offset}`, { signal: AbortSignal.timeout(12000) });
+      if (!response.ok) throw new Error("已结束仓位读取失败");
+      const rows: unknown = await response.json();
+      if (!Array.isArray(rows)) throw new Error("已结束仓位数据不完整");
+      for (const row of rows) {
+        if (typeof row.realizedPnl !== "number" || !Number.isFinite(row.realizedPnl)) throw new Error("已结束仓位盈亏数据不完整");
+        values.push(row.realizedPnl);
+      }
+      if (rows.length < 50) {
+        const wins = values.filter(x => x > 0), losses = values.filter(x => x < 0);
+        return { count: values.length, wins: wins.length, losses: losses.length, winRate: wins.length + losses.length ? wins.length / (wins.length + losses.length) : null, payoff: wins.length && losses.length ? (wins.reduce((a,b)=>a+b,0)/wins.length) / Math.abs(losses.reduce((a,b)=>a+b,0)/losses.length) : null };
+      }
+    }
+    throw new Error("仓位数量超出读取范围，无法完整统计");
+  }),
   history: ownerProcedure.query(async () => {
     const db = await storage();
     const rows = await db.execute(
