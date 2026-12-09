@@ -99,19 +99,27 @@ export const polymarketRouter = router({
   }),
   closedStats: ownerProcedure.query(async () => {
     const values: number[] = [];
-    for (let offset = 0; offset <= 10000; offset += 50) {
-      const response = await fetch(`https://data-api.polymarket.com/closed-positions?user=${POLYMARKET_WALLET}&limit=50&offset=${offset}`, { signal: AbortSignal.timeout(12000) });
-      if (!response.ok) throw new Error("已结束仓位读取失败");
-      const rows: unknown = await response.json();
-      if (!Array.isArray(rows)) throw new Error("已结束仓位数据不完整");
-      for (const row of rows) {
-        if (typeof row.realizedPnl !== "number" || !Number.isFinite(row.realizedPnl)) throw new Error("已结束仓位盈亏数据不完整");
-        values.push(row.realizedPnl);
+    const seen = new Set<string>();
+    let cursor: string | null = null;
+    for (let page = 0; page < 100; page++) {
+      const params = new URLSearchParams({ user: POLYMARKET_WALLET, status: "CLOSED", limit: "1000" });
+      if (cursor) params.set("cursor", cursor);
+      const response = await fetch(`https://data-api.polymarket.com/v2/positions?${params}`, { signal: AbortSignal.timeout(12000) });
+      if (!response.ok) throw new Error(`已结束仓位读取失败（HTTP ${response.status}）`);
+      const result = await response.json() as { data?: unknown; pagination?: { next_cursor?: unknown; has_more?: unknown } };
+      if (!Array.isArray(result.data) || !result.pagination || typeof result.pagination.has_more !== "boolean") throw new Error("已结束仓位数据不完整");
+      for (const row of result.data) {
+        if (typeof row.realized_pnl !== "number" || !Number.isFinite(row.realized_pnl)) throw new Error("已结束仓位盈亏数据不完整");
+        values.push(row.realized_pnl);
       }
-      if (rows.length < 50) {
+      const next = result.pagination.next_cursor;
+      if (!result.pagination.has_more && next == null) {
         const wins = values.filter(x => x > 0), losses = values.filter(x => x < 0);
         return { count: values.length, wins: wins.length, losses: losses.length, winRate: wins.length + losses.length ? wins.length / (wins.length + losses.length) : null, payoff: wins.length && losses.length ? (wins.reduce((a,b)=>a+b,0)/wins.length) / Math.abs(losses.reduce((a,b)=>a+b,0)/losses.length) : null };
       }
+      if (!result.pagination.has_more || typeof next !== "string" || !next || seen.has(next)) throw new Error("已结束仓位分页不完整");
+      seen.add(next);
+      cursor = next;
     }
     throw new Error("仓位数量超出读取范围，无法完整统计");
   }),
