@@ -16,8 +16,11 @@ function localDateTime(iso: string | null) {
 type Rows = Awaited<ReturnType<typeof memberClient.courses.members.list.query>>;
 export default function MemberAdmin() {
   const [rows, setRows] = useState<Rows>([]),
-    [entries, setEntries] = useState([{ email: "", wechat: "", joined: "", expires: "" }]),
+    [entries, setEntries] = useState([{ email: "", wechat: "", joined: "", expires: "", kind: "regular" as "regular" | "gift", note: "" }]),
     [editWechat, setEditWechat] = useState(""),
+    [editKind, setEditKind] = useState<"regular" | "gift">("regular"),
+    [editNote, setEditNote] = useState(""),
+    [kindFilter, setKindFilter] = useState<"all" | "regular" | "gift">("all"),
     [editingId, setEditingId] = useState(""),
     [editJoined, setEditJoined] = useState(""),
     [editExpires, setEditExpires] = useState(""),
@@ -43,7 +46,7 @@ export default function MemberAdmin() {
     void load();
   }, [load]);
   const statusOf = (r: Rows[number]) => r.revoked_at ? "revoked" : r.expires_at && Date.parse(r.expires_at) <= Date.now() ? "expired" : "active";
-  const visibleRows = rows.filter(r => statusOf(r) === statusFilter);
+  const visibleRows = rows.filter(r => statusOf(r) === statusFilter && (kindFilter === "all" || (r.member_kind || "regular") === kindFilter));
   return (
     <details open className="glass-card p-5 mb-6">
       <summary className="cursor-pointer text-sm">会员授权管理</summary>
@@ -68,14 +71,14 @@ export default function MemberAdmin() {
             const result: { email: string; ok: boolean; message?: string }[] = [];
             for (const entry of entries) {
               result.push(...await memberClient.courses.members.grant.mutate({
-                emails: [entry.email.trim()], wechatName: entry.wechat.trim() || null,
+                emails: [entry.email.trim()], wechatName: entry.wechat.trim() || null, memberKind: entry.kind, adminNote: entry.note.trim() || null,
                 joinedOn: entry.joined || null, expiresAt: entry.expires ? new Date(entry.expires).toISOString() : null,
                 accessLive, accessSeries,
               }));
             }
             const failed = result.filter(r => !r.ok);
             setMessage(`成功授权 ${result.length - failed.length} 个邮箱${failed.length ? "；失败：" + failed.map(r => r.email).join("、") : ""}`);
-            if (!failed.length) setEntries([{ email: "", wechat: "", joined: "", expires: "" }]);
+            if (!failed.length) setEntries([{ email: "", wechat: "", joined: "", expires: "", kind: "regular" as "regular" | "gift", note: "" }]);
             await load();
           } catch (e) {
             setMessage(e instanceof Error ? e.message : "授权失败");
@@ -90,9 +93,11 @@ export default function MemberAdmin() {
           <label className="text-sm">微信名<Input maxLength={100} value={entry.wechat} onChange={e => setEntries(a => a.map((x, i) => i === index ? { ...x, wechat: e.target.value } : x))} /></label>
           <label className="text-sm">加入日期<Input type="date" value={entry.joined} onChange={e => { const date = e.target.value; setEntries(a => a.map((x, i) => i === index ? { ...x, joined: date, expires: oneYearLater(date) } : x)); }} /></label>
           <label className="text-sm">有效期至<Input type="datetime-local" value={entry.expires} onChange={e => setEntries(a => a.map((x, i) => i === index ? { ...x, expires: e.target.value } : x))} /></label>
+          <label className="text-sm">会员类型<select className="w-full h-10 rounded-md border bg-background px-3" value={entry.kind} onChange={e => setEntries(a => a.map((x, i) => i === index ? { ...x, kind: e.target.value as "regular" | "gift" } : x))}><option value="regular">普通会员</option><option value="gift">友情赠送</option></select></label>
+          <label className="text-sm">备注（可选）<Input maxLength={500} value={entry.note} onChange={e => setEntries(a => a.map((x, i) => i === index ? { ...x, note: e.target.value } : x))} /></label>
           {entries.length > 1 && <button type="button" className="text-sm underline text-left" onClick={() => setEntries(a => a.filter((_, i) => i !== index))}>删除此行</button>}
         </div>)}
-        <button type="button" className="text-sm underline" onClick={() => setEntries(a => [...a, { email: "", wechat: "", joined: "", expires: "" }])}>＋ 添加会员</button>
+        <button type="button" className="text-sm underline" onClick={() => setEntries(a => [...a, { email: "", wechat: "", joined: "", expires: "", kind: "regular" as "regular" | "gift", note: "" }])}>＋ 添加会员</button>
         <p className="text-xs text-muted-foreground">填写加入日期自动计算一年后的同日零点，可手动修改；有效期留空为长期有效，按设备时区。课程权益对本次所有会员相同。</p>
         <fieldset className="space-y-2 text-sm"><legend className="mb-2">课程权益</legend>
           <label className="flex items-center gap-2"><input type="checkbox" checked={accessLive} onChange={e => setAccessLive(e.target.checked)} /> 内部私享会</label>
@@ -113,6 +118,7 @@ export default function MemberAdmin() {
       <div className="flex flex-wrap gap-2 mt-5" aria-label="会员状态筛选">
         {([ ["active", "在期"], ["revoked", "已撤销"], ["expired", "已过期"] ] as const).map(([status, label]) => <button key={status} type="button" aria-pressed={statusFilter === status} onClick={() => setStatusFilter(status)} className={`rounded-md border px-3 py-2 text-sm ${statusFilter === status ? "bg-primary text-primary-foreground border-primary" : "bg-card hover:bg-muted"}`}>{label}（{rows.filter(r => statusOf(r) === status).length}）</button>)}
       </div>
+      <div className="flex flex-wrap gap-2 mt-3" aria-label="会员类型筛选">{([ ["all", "全部类型"], ["regular", "普通会员"], ["gift", "友情赠送"] ] as const).map(([kind, label]) => <button key={kind} type="button" aria-pressed={kindFilter === kind} onClick={() => setKindFilter(kind)} className={`rounded-md border px-3 py-2 text-sm ${kindFilter === kind ? "bg-primary text-primary-foreground border-primary" : "bg-card hover:bg-muted"}`}>{label}</button>)}</div>
       {visibleRows.length === 0 && <p className="mt-4 text-sm text-muted-foreground">此分类暂无会员。</p>}
       <div className="overflow-x-auto mt-5">
         <table className="w-full text-left text-xs">
@@ -120,6 +126,7 @@ export default function MemberAdmin() {
             <tr>
               <th className="p-2">序号</th>
               <th className="p-2">邮箱 / 微信名</th>
+              <th className="p-2">会员类型 / 备注</th>
               <th className="p-2">状态 / 有效期</th>
               <th className="p-2">课程权益</th>
               <th className="p-2">操作</th>
@@ -133,6 +140,7 @@ export default function MemberAdmin() {
                   {r.email}
                   <span className="block mt-1">微信名：{r.wechat_name || "未填写"}</span>
                 </td>
+                <td className="p-2">{r.role === "admin" ? "管理员" : r.member_kind === "gift" ? "友情赠送" : "普通会员"}<span className="block mt-1 text-muted-foreground">{r.admin_note || ""}</span></td>
                 <td className="p-2">
                   {r.role === "admin"
                     ? "管理员"
@@ -156,13 +164,15 @@ export default function MemberAdmin() {
                 }} />{label}</label>)}</div>}</td>
                 <td className="p-2">
                   {r.role !== "admin" && <div className="mb-2">{editingId === r.id ? <div className="space-y-2">
+                    <label className="block">会员类型<select className="w-full rounded-md border bg-background p-2" value={editKind} onChange={e => setEditKind(e.target.value as "regular" | "gift")}><option value="regular">普通会员</option><option value="gift">友情赠送</option></select></label>
+                    <label className="block">备注<Input maxLength={500} value={editNote} onChange={e => setEditNote(e.target.value)} /></label>
                     <label className="block">微信名<Input maxLength={100} value={editWechat} onChange={e => setEditWechat(e.target.value)} /></label>
                     <label className="block">加入日期<Input type="date" value={editJoined} onChange={e => setEditJoined(e.target.value)} /></label>
                     <label className="block">有效期至<Input type="datetime-local" value={editExpires} onChange={e => setEditExpires(e.target.value)} /></label>
                     <button type="button" className="underline mr-3" onClick={() => setEditExpires(oneYearLater(editJoined))}>按加入日期计算一年</button>
-                    <Button size="sm" disabled={busy} onClick={async () => { setBusy(true); try { await memberClient.courses.members.setDates.mutate({ id: r.id, joinedOn: editJoined || null, wechatName: editWechat.trim() || null, expiresAt: editExpires ? new Date(editExpires).toISOString() : null }); setEditingId(""); setMessage("会员日期已更新。"); await load(); } catch (e) { setMessage(e instanceof Error ? e.message : "更新失败"); } finally { setBusy(false); } }}>保存日期</Button>
+                    <Button size="sm" disabled={busy} onClick={async () => { setBusy(true); try { await memberClient.courses.members.setDates.mutate({ id: r.id, joinedOn: editJoined || null, wechatName: editWechat.trim() || null, memberKind: editKind, adminNote: editNote.trim() || null, expiresAt: editExpires ? new Date(editExpires).toISOString() : null }); setEditingId(""); setMessage("会员日期已更新。"); await load(); } catch (e) { setMessage(e instanceof Error ? e.message : "更新失败"); } finally { setBusy(false); } }}>保存资料</Button>
                     <button type="button" className="ml-2 underline" onClick={() => setEditingId("")}>取消</button>
-                  </div> : <button type="button" className="underline" onClick={() => { setEditingId(r.id); setEditWechat(r.wechat_name || ""); setEditJoined(r.joined_on || ""); setEditExpires(localDateTime(r.expires_at)); }}>修改资料</button>}</div>}
+                  </div> : <button type="button" className="underline" onClick={() => { setEditingId(r.id); setEditKind(r.member_kind || "regular"); setEditNote(r.admin_note || ""); setEditWechat(r.wechat_name || ""); setEditJoined(r.joined_on || ""); setEditExpires(localDateTime(r.expires_at)); }}>修改资料</button>}</div>}
                   {r.role !== "admin" && !r.revoked_at && (
                     <Button
                       size="sm"

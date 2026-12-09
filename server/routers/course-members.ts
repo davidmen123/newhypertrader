@@ -156,6 +156,8 @@ export const courseMembersRouter = router({
         expiresAt: expiration,
         joinedOn: z.string().date().nullable(),
         wechatName: z.string().trim().max(100).nullable(),
+        memberKind: z.enum(["regular", "gift"]),
+        adminNote: z.string().trim().max(500).nullable(),
         accessLive: z.boolean(),
         accessSeries: z.boolean(),
       })
@@ -164,7 +166,7 @@ export const courseMembersRouter = router({
       const results: { email: string; ok: boolean; message?: string }[] = [];
       for (const address of Array.from(new Set(input.emails))) {
         try {
-          await grantMember(address, input.expiresAt, ctx.courseMember, { live: input.accessLive, series: input.accessSeries }, input.joinedOn, input.wechatName);
+          await grantMember(address, input.expiresAt, ctx.courseMember, { live: input.accessLive, series: input.accessSeries }, input.joinedOn, input.wechatName, input.memberKind, input.adminNote);
           results.push({ email: address, ok: true });
         } catch {
           results.push({
@@ -177,9 +179,9 @@ export const courseMembersRouter = router({
       return results;
     }),
   setDates: courseAdminProcedure
-    .input(z.object({ id: z.string().uuid(), joinedOn: z.string().date().nullable(), wechatName: z.string().trim().max(100).nullable(), expiresAt: expiration }))
+    .input(z.object({ id: z.string().uuid(), joinedOn: z.string().date().nullable(), wechatName: z.string().trim().max(100).nullable(), memberKind: z.enum(["regular", "gift"]), adminNote: z.string().trim().max(500).nullable(), expiresAt: expiration }))
     .mutation(async ({ ctx, input }) => {
-      const rows = await supabaseRequest<CourseMember[]>(restPath("course_members", { id: `eq.${input.id}`, role: "eq.member" }), { admin: true, method: "PATCH", prefer: "return=representation", body: { joined_on: input.joinedOn, wechat_name: input.wechatName, expires_at: input.expiresAt } });
+      const rows = await supabaseRequest<CourseMember[]>(restPath("course_members", { id: `eq.${input.id}`, role: "eq.member" }), { admin: true, method: "PATCH", prefer: "return=representation", body: { joined_on: input.joinedOn, wechat_name: input.wechatName, member_kind: input.memberKind, admin_note: input.adminNote, expires_at: input.expiresAt } });
       if (!rows[0]) throw new TRPCError({ code: "BAD_REQUEST", message: "学员不存在或不能修改管理员" });
       await audit(ctx.courseMember.auth_user_id, "membership_dates_changed", input.id);
       return { ok: true };
