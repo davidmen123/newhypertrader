@@ -203,7 +203,19 @@ export default function PolymarketEquity() {
           ["卡玛比率", metrics.calmar == null ? "数据不足" : metrics.calmar.toFixed(2)],
         ].map(([label, value]) => <div key={label} className="rounded-lg p-3 border bg-card"><div className="text-xs text-muted-foreground">{label}</div><div className="mt-2 text-lg num-display">{value}</div></div>)}
       </div>
-      <p className="text-xs text-muted-foreground leading-6">年化按首末净值和实际天数计算；卡玛为年化收益除以已记录净值最大回撤。夏普采用相邻 UTC 日收益、无风险利率 0%，至少 30 个日收益样本。基于无额外充提；净值记录间断可能低估回撤。胜率及盈亏比按已结束仓位已实现盈亏计算，持平仓位不计胜率；未平仓或未结算仓位不包含在内。{closed.data ? ` 已结束仓位 ${closed.data.count} 个。` : ""}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3 text-sm text-muted-foreground">
+        <span>{closed.data ? `已退出仓位 ${closed.data.count} 个` : "仓位数量暂不可用"}</span>
+        <details className="sm:text-right">
+          <summary className="cursor-pointer underline underline-offset-4">ⓘ 指标说明</summary>
+          <ul className="mt-3 max-w-xl space-y-1 text-left text-sm leading-6 list-disc pl-5">
+            <li>年化收益率：按首末净值和实际天数计算。</li>
+            <li>卡玛比率：年化收益率除以已记录净值最大回撤。</li>
+            <li>夏普比率：采用相邻 UTC 日收益，无风险利率为 0%，至少需要 30 个日收益样本。</li>
+            <li>胜率与盈亏比：按接口返回的已退出仓位的已实现盈亏计算；持平仓位不计入胜率，仍持有的仓位不计入。</li>
+            <li>净值指标基于无额外充提；净值记录间断可能低估回撤。</li>
+          </ul>
+        </details>
+      </div>
       {closed.error && <p role="alert" className="text-xs text-red-500">已结束仓位统计暂不可用：{closed.error.message}</p>}
       <div
         role="group"
