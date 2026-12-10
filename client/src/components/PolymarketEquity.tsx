@@ -200,6 +200,8 @@ export default function PolymarketEquity() {
           ["胜率", closed.data?.winRate == null ? "数据不足" : `${(closed.data.winRate * 100).toFixed(2)}%`],
           ["盈亏比", closed.data?.payoff == null ? "数据不足" : closed.data.payoff.toFixed(2)],
           ["夏普比率", metrics.sharpe == null ? "数据不足" : metrics.sharpe.toFixed(2)],
+          ["最大回撤", metrics.maxDrawdown == null ? "数据不足" : `−${(metrics.maxDrawdown * 100).toFixed(2)}%`],
+          ["索提诺比率", metrics.sortino == null ? "数据不足" : metrics.sortino.toFixed(2)],
           ["卡玛比率", metrics.calmar == null ? "数据不足" : metrics.calmar.toFixed(2)],
         ].map(([label, value]) => <div key={label} className="rounded-lg p-3 border bg-card"><div className="text-xs text-muted-foreground">{label}</div><div className="mt-2 text-lg num-display">{value}</div></div>)}
       </div>
@@ -211,6 +213,8 @@ export default function PolymarketEquity() {
             <li>年化收益率：按首末净值和实际天数计算。</li>
             <li>卡玛比率：年化收益率除以已记录净值最大回撤。</li>
             <li>夏普比率：采用相邻 UTC 日收益，无风险利率为 0%，至少需要 30 个日收益样本。</li>
+            <li>索提诺比率：目标日收益为 0%，下行偏差按全部有效日收益计算，按 365 天年化；至少需要 30 个样本和非零下行偏差。</li>
+            <li>最大回撤：已记录净值从历史高点至后续低点的最大跌幅。</li>
             <li>胜率与盈亏比：按接口返回的已退出仓位的已实现盈亏计算；持平仓位不计入胜率，仍持有的仓位不计入。</li>
             <li>净值指标基于无额外充提；净值记录间断可能低估回撤。</li>
           </ul>
