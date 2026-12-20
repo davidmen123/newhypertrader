@@ -127,7 +127,7 @@ export default function Courses() {
   }
   const displayTopic = (topic: string | null) => {
     const name = topic || "投资洞察";
-    return name === "投资洞察" || (topicCounts.get(name) ?? 0) < 2 ? "投资洞察" : name;
+    return ["投资与复利", "市场与产业"].includes(name) && (topicCounts.get(name) ?? 0) < 2 ? "投资洞察" : name;
   };
   const topicLessons = liveTopic ? sortedLiveLessons?.filter(item => displayTopic(item.topic) === liveTopic).reverse() : undefined;
   // Keep the guest MEME and grid sessions at the end of investment insights.
@@ -406,20 +406,20 @@ export default function Courses() {
             <div className="space-y-0 border-t">
               {[
                 { id: "live" as const, label: "直播课程", title: "「温格私享VIP」内部专题课", subtitle: "专题课程、市场观察、直播答疑", meta: "每月两期 · 往期回放", cover: "内部\n私享会", color: "#33445a", english: "LIVE / COMMUNITY", button: "查看课程" },
-                { id: "series" as const, label: "交易体系课", title: catalog.title, subtitle: `——${catalog.subtitle}`, meta: "8 讲体系课程 + 1 讲总结答疑 · 按自己的节奏学习", cover: "交易\n决策课", color: "#315d47", english: "TRADING / SERIES", button: "进入体系课" },
+                { id: "series" as const, label: "交易体系课", title: catalog.title, subtitle: `——${catalog.subtitle}`, meta: (catalog.lessons.length === 9 && catalog.lessons.at(-1)?.id === "09" ? "8 讲体系课程 + 1 讲总结答疑" : catalog.lessons.length + " 节课程") + " · 按自己的节奏学习", cover: "交易\n决策课", color: "#315d47", english: "TRADING / SERIES", button: "进入体系课" },
               ].map(book => (
                 <section key={book.id} className="grid grid-cols-[100px_minmax(0,1fr)] sm:grid-cols-[185px_minmax(0,1fr)] gap-5 sm:gap-9 items-center py-7 sm:py-9 border-b">
                   <div className="h-36 sm:h-56 p-3 sm:p-5 flex flex-col justify-between text-white shadow-md" style={{ background: book.color }} aria-hidden="true">
                     <span className="text-[10px] tracking-widest opacity-80">{book.english}</span>
                     <span className="whitespace-pre-line font-serif text-xl sm:text-2xl leading-relaxed">{book.cover}</span>
-                    <span className="text-xs opacity-80">{book.id === "live" ? "3年视频课程精选" : "8 讲体系课 + 总结答疑"}</span>
+                    <span className="text-xs opacity-80">{book.id === "live" ? "3年视频课程精选" : catalog.lessons.length === 9 && catalog.lessons.at(-1)?.id === "09" ? "8 讲体系课 + 总结答疑" : catalog.lessons.length + " 节体系课"}</span>
                   </div>
                   <div>
                     <div className="text-xs tracking-widest" style={{ color: GOLD }}>{book.label}</div>
                     <h2 className="mt-3 text-xl sm:text-2xl font-serif leading-relaxed">{book.title}</h2>
                     <p className="mt-2 text-sm text-muted-foreground">{book.subtitle}</p>
                     <p className="mt-4 text-xs text-muted-foreground">{book.meta}</p>
-                    <button onClick={() => { if (member && !(book.id === "live" ? member.accessLive : member.accessSeries)) { setAccessMessage(book.id); return; } setAccessMessage(""); setSelected(book.id === "live" ? "101" : "01"); setCourseView(book.id); setLiveScreen("browse"); setLiveBrowse("time"); setLiveTopic(undefined); }} className="mt-4 min-h-11 text-sm underline underline-offset-4">{book.button} ›</button>
+                    <button disabled={book.id === "series" && !catalog.lessons.length} onClick={() => { if (member && !(book.id === "live" ? member.accessLive : member.accessSeries)) { setAccessMessage(book.id); return; } setAccessMessage(""); setSelected(book.id === "live" ? "101" : catalog.lessons[0].id); setCourseView(book.id); setLiveScreen("browse"); setLiveBrowse("time"); setLiveTopic(undefined); }} className="mt-4 min-h-11 text-sm underline underline-offset-4">{book.id === "series" && !catalog.lessons.length ? "暂无课程" : book.button + " ›"}</button>
                     {accessMessage === book.id && <p role="alert" className="mt-2 text-sm text-muted-foreground">您暂无此课程权限，请联系管理员或社群助理。</p>}
                   </div>
                 </section>
@@ -483,7 +483,7 @@ export default function Courses() {
             <section className="min-w-0 space-y-5" aria-label="课程内容">
               <div className="glass-card p-4 sm:p-6 space-y-4">
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <span style={{ color: GOLD }}>{courseView === "live" ? "专题回放" : `第 ${selected} 节`}</span>
+                  <span style={{ color: GOLD }}>{courseView === "live" ? "专题回放" : `第 ${index + 1} 节`}</span>
                   <span>／</span>
                   <span>
                     {lesson?.available ? duration(lessonDuration) : "待更新"}
@@ -624,7 +624,7 @@ export default function Courses() {
                 </span>
               </div>
               <ol className="mt-3 space-y-2">
-                {currentLessons!.map(item => (
+                {currentLessons!.map((item, position) => (
                   <li key={item.id}>
                     <button
                       aria-current={selected === item.id ? "step" : undefined}
@@ -638,7 +638,7 @@ export default function Courses() {
                             color: selected === item.id ? GOLD : undefined,
                           }}
                         >
-                          {courseView === "live" ? (liveTopic ? `第 ${currentLessons!.findIndex(entry => entry.id === item.id) + 1} 期` : "回放") : item.id}
+                          {courseView === "live" ? (liveTopic ? `第 ${currentLessons!.findIndex(entry => entry.id === item.id) + 1} 期` : "回放") : String(position + 1).padStart(2,"0")}
                         </span>
                         <div className="min-w-0 flex-1">
                           <span className="text-sm leading-6 block">

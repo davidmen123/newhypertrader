@@ -44,12 +44,18 @@ beforeEach(() => {
     SUPABASE_SECRET_KEY: "sb_secret_test",
   }))
     vi.stubEnv(k, v);
+  let library: unknown;
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init: RequestInit) => {
       const u = new URL(url),
         body = init.body ? JSON.parse(String(init.body)) : undefined;
       requests.push({ path: u.pathname, body });
+      if (u.pathname.endsWith("/library/catalog.json")) {
+        if (body) library = body;
+        return library ? Response.json(library) : Response.json({code:"NoSuchKey"},{status:400});
+      }
+      if (u.hostname === "playvideo.qcloud.com") return Response.json({code:0,media:{basicInfo:{name:"test",duration:100.2}}});
       if (u.pathname === "/auth/v1/user") return Response.json(user);
       if (u.pathname === "/rest/v1/course_members")
         return Response.json(member ? [member] : []);
@@ -196,6 +202,37 @@ describe("whitelist member security", () => {
     Object.assign(member!, { access_series: false });
     await expect(caller.members.recordWatch({ lessonId: "01", seconds: 15 })).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(caller.members.recordWatch({ lessonId: "01", seconds: 301 })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+  it("publishes a private lesson, checks access, and preserves the ID across delisting", async () => {
+    vi.stubEnv("TENCENT_VOD_PLAYBACK_KEY", "test");
+    vi.stubEnv("TENCENT_PLAYER_LICENSE_URL", "https://example.test/license");
+    vi.stubEnv("TENCENT_VOD_PLAYBACK_DOMAIN", "example.test");
+    const caller = coursesRouter.createCaller(context());
+    const input = {
+      kind: "live" as const, fileID: "5001834830750130999", title: "新课",
+      topic: "新专题", broadcastDate: "2030-01-01", published: true, revision: "",
+    };
+    await expect(caller.manage.save(input)).rejects.toMatchObject({code:"FORBIDDEN"});
+    Object.assign(member!, {role:"admin"});
+    const saved = await caller.manage.save(input);
+    const item = saved.items.at(-1)!;
+    expect(item.duration).toBe(101);
+    await expect(caller.manage.save({...input,revision:saved.revision})).rejects.toMatchObject({code:"CONFLICT"});
+    Object.assign(member!, {role:"member",access_live:false});
+    const lessonId = item.id;
+    await expect(caller.playback({lessonId})).rejects.toMatchObject({code:"FORBIDDEN"});
+    Object.assign(member!, {access_live:true});
+    const first = (await caller.catalog()).liveLessons[0];
+    expect(first.id).toBe(lessonId);
+    expect(first.broadcastDate).toBeNull();
+    expect(first).not.toHaveProperty("fileID");
+    expect((await caller.playback({lessonId})).fileID).toBe(input.fileID);
+    Object.assign(member!, {role:"admin"});
+    const hidden = await caller.manage.save({...item,revision:saved.revision,published:false});
+    expect((await caller.catalog()).liveLessons.some(x=>x.id===lessonId)).toBe(false);
+    await expect(caller.playback({lessonId})).rejects.toMatchObject({code:"NOT_FOUND"});
+    await caller.manage.save({...item,revision:hidden.revision});
+    expect((await caller.playback({lessonId})).fileID).toBe(input.fileID);
   });
   it("keeps replay dates and editing restricted to admins", async () => {
     const caller = coursesRouter.createCaller(context());

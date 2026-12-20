@@ -30,7 +30,7 @@ import {
   writeCourseSession,
 } from "../courses/member-session.js";
 import { requireLessonAccess } from "../courses/entitlements.js";
-import { allLessons, liveLessons } from "../courses/catalog.js";
+import { library, persist } from "../courses/library.js";
 const email = z.string().trim().email().max(254).transform(normalizeEmail);
 const expiration = z
   .string()
@@ -222,13 +222,14 @@ export const courseMembersRouter = router({
       return { ok: true };
     }),
   replayDates: courseAdminProcedure.query(async () => {
-    const rows = await supabaseRequest<{ lesson_id: string; broadcast_date: string | null }[]>(restPath("course_replay_dates", { select: "lesson_id,broadcast_date", limit: "1000" }), { admin: true });
-    const dates = new Map(rows.map(row => [row.lesson_id, row.broadcast_date]));
-    return liveLessons.map(item => ({ id: item.id, title: item.title, date: dates.has(item.id) ? dates.get(item.id) ?? null : item.broadcastDate || null }));
+    return (await library(true)).items.filter(x=>x.kind==='live').map(x=>({id:x.id,title:x.title,date:x.broadcastDate||null}));
   }),
   setReplayDate: courseAdminProcedure.input(z.object({ lessonId: z.string(), date: z.string().date().nullable() })).mutation(async ({ ctx, input }) => {
-    if (!liveLessons.some(item => item.id === input.lessonId)) throw new TRPCError({ code: "NOT_FOUND", message: "回放不存在" });
-    await supabaseRequest(restPath("course_replay_dates", { on_conflict: "lesson_id" }), { admin: true, method: "POST", prefer: "resolution=merge-duplicates", body: { lesson_id: input.lessonId, broadcast_date: input.date, updated_at: new Date().toISOString() } });
+    const current=await library(true);
+    const item=current.items.find(x=>x.kind==='live'&&x.id===input.lessonId);
+    if(!item)throw new TRPCError({code:'NOT_FOUND',message:'回放不存在'});
+    item.broadcastDate=input.date??'';
+    await persist(current);
     await audit(ctx.courseMember.auth_user_id, "replay_date_changed");
     return { ok: true };
   }),
@@ -251,9 +252,7 @@ export const courseMembersRouter = router({
     }).filter(m => m.videos > 0).sort((a, b) => b.videos - a.videos || b.seconds - a.seconds);
   }),
   recordWatch: memberProcedure.input(z.object({ lessonId: z.string().regex(/^\d{2,6}$/), seconds: z.number().int().min(1).max(300) })).mutation(async ({ ctx, input }) => {
-    const lesson = allLessons.find(l => l.id === input.lessonId && l.fileID);
-    if (!lesson) throw new TRPCError({ code: "NOT_FOUND", message: "课程尚未开放" });
-    requireLessonAccess(ctx.courseMember, input.lessonId);
+    await requireLessonAccess(ctx.courseMember, input.lessonId);
     await supabaseRequest("/rest/v1/rpc/course_add_watch_time", { admin: true, method: "POST", body: { p_user: ctx.courseMember.auth_user_id, p_lesson: input.lessonId, p_seconds: input.seconds } });
     return { ok: true };
   }),
@@ -283,10 +282,7 @@ export const courseMembersRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
-      const lesson = allLessons.find(l => l.id === input.lessonId && l.fileID);
-      if (!lesson)
-        throw new TRPCError({ code: "NOT_FOUND", message: "课程尚未开放" });
-      requireLessonAccess(ctx.courseMember, input.lessonId);
+      const lesson = await requireLessonAccess(ctx.courseMember, input.lessonId);
       await supabaseRequest(
         restPath("course_progress", { on_conflict: "auth_user_id,lesson_id" }),
         {

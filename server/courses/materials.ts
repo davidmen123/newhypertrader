@@ -38,8 +38,8 @@ async function readLocal(
   }
 }
 
-export async function readMaterial(lessonId: string, kind: 'vtt' | 'md') {
-  if (!allLessons.some(lesson => lesson.id === lessonId && lesson.fileID)) {
+export async function readMaterial(lessonId: string, kind: 'vtt' | 'md', catalog = allLessons) {
+  if (!catalog.some(lesson => lesson.id === lessonId && lesson.fileID)) {
     throw new TRPCError({ code: 'NOT_FOUND', message: '课程不存在或尚未更新' });
   }
   const result = useStorageBackend()
