@@ -9,9 +9,11 @@ import { readMaterial } from "../courses/materials.js";
 import { memberAuthEnabled, restPath, supabaseRequest } from "../courses/supabase.js";
 import { courseProcedure } from "../courses/procedures.js";
 import { courseMembersRouter } from "./course-members.js";
+import { resourcesRouter } from "../courses/resources.js";
 
 const lessonId = z.string().regex(/^\d{2,6}$/);
 export const coursesRouter = router({
+  resources: resourcesRouter,
   members: courseMembersRouter,
   catalog: courseProcedure.query(async () => {
     const durations = await vodDurations();

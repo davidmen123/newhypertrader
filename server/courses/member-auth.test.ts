@@ -167,6 +167,18 @@ describe("whitelist member security", () => {
       expect.anything()
     );
   });
+  it("limits resource editing to admins and downloads to entitled members", async () => {
+    const api = coursesRouter.createCaller(context()).resources;
+    await expect(api.upload({ lessonId: "01", ext: "pdf" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(api.save({ lessonId: "01", revision: "", items: [] })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    Object.assign(member!, { access_series: false });
+    await expect(api.list({ lessonId: "01" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(api.download({ lessonId: "01", id: uid })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    Object.assign(member!, { role: "admin" });
+    await expect(api.save({ lessonId: "01", revision: "", items: [
+      { id: uid, title: "unsafe", source: { kind: "link", url: "javascript:alert(1)" } }
+    ] })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
   it("enforces each course entitlement on playback, materials and progress", async () => {
     Object.assign(member!, { access_live: true, access_series: false });
     const caller = coursesRouter.createCaller(context());

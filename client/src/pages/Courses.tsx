@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import LessonResources from "@/components/courses/LessonResources";
 import { createTRPCProxyClient, httpBatchLink } from "@trpc/client";
 import type { inferRouterOutputs } from "@trpc/server";
 import superjson from "superjson";
@@ -582,6 +583,7 @@ export default function Courses() {
                   </Button>
                 </div>
               </div>
+              {member && lesson?.available && <LessonResources key={selected} lessonId={selected} admin={member.role === "admin"} />}
               <section className="glass-card p-4 sm:p-6">
                 <h3 className="text-sm font-medium">课程说明</h3>
                 <div className="pt-4 space-y-3 text-sm text-muted-foreground leading-7">
