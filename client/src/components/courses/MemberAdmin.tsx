@@ -1,3 +1,4 @@
+import { memberExpiry } from "@/lib/memberExpiry";
 import { useCallback, useEffect, useState } from "react";
 import { memberClient } from "./MemberLogin";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,7 @@ export default function MemberAdmin() {
     [accessSeries, setAccessSeries] = useState(false),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
-    [statusFilter, setStatusFilter] = useState<"active" | "revoked" | "expired">("active"),
+    [statusFilter, setStatusFilter] = useState<"all" | "active" | "expiring" | "revoked" | "expired">("active"),
     [ranking, setRanking] = useState<Awaited<ReturnType<typeof memberClient.courses.members.watchRanking.query>>>([]),
     [rankingError, setRankingError] = useState("");
   const load = useCallback(async () => {
@@ -42,8 +43,25 @@ export default function MemberAdmin() {
   useEffect(() => {
     void load();
   }, [load]);
-  const statusOf = (r: Rows[number]) => r.revoked_at ? "revoked" : r.expires_at && Date.parse(r.expires_at) <= Date.now() ? "expired" : "active";
-  const visibleRows = rows.filter(r => statusOf(r) === statusFilter && (kindFilter === "all" || (r.member_kind || "regular") === kindFilter));
+  const [, setClock] = useState(0);
+  useEffect(() => {
+    const tick = () => setClock(value => value + 1);
+    const timer = window.setInterval(tick, 60_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, []);
+  const now = Date.now();
+  const members = rows
+    .filter(r => kindFilter === "all" || (r.role !== "admin" && (r.member_kind || "regular") === kindFilter))
+    .map(row => ({ row, expiry: memberExpiry(row, now) }));
+  const byStatus = (filter: typeof statusFilter) => members.filter(({ expiry }) =>
+    filter === "all" || (filter === "expiring" ? expiry.expiring : expiry.status === filter)
+  );
+  const visibleRows = byStatus(statusFilter);
+  if (statusFilter === "expiring") visibleRows.sort((a, b) => a.expiry.remaining - b.expiry.remaining);
   return (
     <details open className="glass-card p-5 mb-6">
       <summary className="cursor-pointer text-sm">会员授权管理</summary>
@@ -108,8 +126,15 @@ export default function MemberAdmin() {
         </p>
       )}
       <div className="flex flex-wrap gap-2 mt-5" aria-label="会员状态筛选">
-        {([ ["active", "在期"], ["revoked", "已撤销"], ["expired", "已过期"] ] as const).map(([status, label]) => <button key={status} type="button" aria-pressed={statusFilter === status} onClick={() => setStatusFilter(status)} className={`rounded-md border px-3 py-2 text-sm ${statusFilter === status ? "bg-primary text-primary-foreground border-primary" : "bg-card hover:bg-muted"}`}>{label}（{rows.filter(r => statusOf(r) === status).length}）</button>)}
+        {([["all", "全部"], ["active", "在期"], ["expiring", "即将到期"], ["expired", "已过期"], ["revoked", "已撤销"]] as const).map(([status, label]) => (
+          <button key={status} type="button" aria-pressed={statusFilter === status}
+            onClick={() => setStatusFilter(status)}
+            className={`rounded-md border px-3 py-2 text-sm ${statusFilter === status ? "bg-primary text-primary-foreground border-primary" : "bg-card hover:bg-muted"}`}>
+            {label} <span className={status === "expiring" ? "ml-1 rounded-full bg-amber-100 text-amber-900 px-2 py-0.5 tabular-nums" : "ml-1 tabular-nums"}>{byStatus(status).length}</span>
+          </button>
+        ))}
       </div>
+      {statusFilter === "expiring" && <p className="mt-3 text-xs text-muted-foreground">仅显示有效期剩余不足 30 天的在期学员，最早到期的排在前面。</p>}
       <div className="flex flex-wrap gap-2 mt-3" aria-label="会员类型筛选">{([ ["all", "全部类型"], ["regular", "普通会员"], ["gift", "友情赠送"] ] as const).map(([kind, label]) => <button key={kind} type="button" aria-pressed={kindFilter === kind} onClick={() => setKindFilter(kind)} className={`rounded-md border px-3 py-2 text-sm ${kindFilter === kind ? "bg-primary text-primary-foreground border-primary" : "bg-card hover:bg-muted"}`}>{label}</button>)}</div>
       {visibleRows.length === 0 && <p className="mt-4 text-sm text-muted-foreground">此分类暂无会员。</p>}
       <div className="overflow-x-auto mt-5">
@@ -125,7 +150,7 @@ export default function MemberAdmin() {
             </tr>
           </thead>
           <tbody>
-            {visibleRows.map((r, index) => (
+            {visibleRows.map(({ row: r, expiry }, index) => (
               <tr key={r.id} className="border-t">
                 <td className="p-2">{index + 1}</td>
                 <td className="p-2">
@@ -134,13 +159,14 @@ export default function MemberAdmin() {
                 </td>
                 <td className="p-2">{r.role === "admin" ? "管理员" : r.member_kind === "gift" ? "友情赠送" : "普通会员"}<span className="block mt-1 text-muted-foreground">{r.admin_note || ""}</span></td>
                 <td className="p-2">
-                  {r.role === "admin"
-                    ? "管理员"
-                    : r.revoked_at
-                      ? "已撤销"
-                      : r.expires_at && Date.parse(r.expires_at) <= Date.now()
-                        ? "已到期"
-                        : r.expires_at && Date.parse(r.expires_at) - Date.now() <= 30 * 86400000 ? "30天内到期" : "有效"}
+                  {expiry.expiring ? (
+                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-1 whitespace-nowrap font-medium ${expiry.urgent
+                      ? "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-200"
+                      : "bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-200"}`}>
+                      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+                      {expiry.label}
+                    </span>
+                  ) : expiry.label}
                   <span className="block mt-1">加入：{r.joined_on || "未填写"}</span>
                   <span className="block mt-1">
                     {r.expires_at
