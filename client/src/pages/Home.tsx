@@ -91,7 +91,7 @@ function CollapsibleSection({ label, defaultOpen = true, children }: Collapsible
 }
 
 export default function Home() {
-  const { tr, lang, setLang } = useLang();
+  const { tr, lang } = useLang();
   const maskedEmail = useContext(MaskedEmailContext);
   const [leaving, setLeaving] = useState(false);
   const { theme, toggleTheme } = useTheme();
@@ -201,14 +201,6 @@ export default function Home() {
                   <Link href="/about" className="py-2 text-muted-foreground hover:text-foreground transition-colors">{lang === "zh" ? "社群介绍" : "Community"}</Link>
                 </nav>
                 <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => setLang(lang === "en" ? "zh" : "en")}
-                    className="header-icon-button header-lang-button"
-                    title={lang === "en" ? "切换到中文" : "Switch to English"}
-                    aria-label={lang === "en" ? "切换到中文" : "Switch to English"}
-                  >
-                    {lang === "en" ? "中" : "EN"}
-                  </button>
                   <DropdownMenu>
                     <DropdownMenuTrigger disabled={leaving}
                       aria-label={lang === "zh" ? "个人账户" : "My account"}
