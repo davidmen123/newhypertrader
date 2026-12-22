@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { createContext, useEffect, useState, type ReactNode } from "react";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "wouter";
@@ -9,7 +9,10 @@ import { useTheme } from "@/contexts/ThemeContext";
 // Keep the owner marker outside the query cache so its GC timer cannot evict it.
 const owners = new WeakMap<QueryClient, string>();
 
+export const MaskedEmailContext = createContext("");
+
 export default function ClubEntry({ children }: { children: ReactNode }) {
+  const [maskedEmail, setMaskedEmail] = useState("");
   const [memberId, setMemberId] = useState("");
   const [state, setState] = useState<"loading"|"guest"|"member"|"error">("loading");
   const { theme } = useTheme();
@@ -35,6 +38,7 @@ export default function ClubEntry({ children }: { children: ReactNode }) {
             cache.clear();
             owners.set(cache, status.member.id);
           }
+          setMaskedEmail(status.member.maskedEmail);
           setMemberId(status.member.id);
           setState("member");
         } else {
@@ -61,7 +65,7 @@ export default function ClubEntry({ children }: { children: ReactNode }) {
       window.removeEventListener("pageshow", check);
     };
   }, [state, cache]);
-  if (state === "member") return <Fragment key={memberId}>{children}</Fragment>;
+  if (state === "member") return <MaskedEmailContext.Provider key={memberId} value={maskedEmail}>{children}</MaskedEmailContext.Provider>;
   const dark = theme === "dark";
   const gold = dark ? "text-[#ceb27b]" : "text-[#906f36]";
   const song = '"Noto Serif SC", "Songti SC", STSong, serif';
@@ -94,6 +98,7 @@ export default function ClubEntry({ children }: { children: ReactNode }) {
            <MemberLogin dashboard english={!zh} onLogin={async member => {
            cache.clear();
            owners.set(cache, member.id);
+           setMaskedEmail(member.maskedEmail);
            setMemberId(member.id);
            setState("member");
          }}/>}

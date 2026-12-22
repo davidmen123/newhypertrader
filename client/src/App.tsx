@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
-import { Route, Switch } from "wouter";
+import { Link, Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { MessageSquareText } from "lucide-react";
 import { OPEN_ASK_WENGER_EVENT } from "@/lib/ask-wenger";
@@ -22,10 +22,25 @@ const CourseAdmin = lazy(() => import("./pages/CourseAdmin"));
 const SidebarDemo = lazy(() => import("./pages/SidebarDemo"));
 import { trpc } from "@/lib/trpc";
 
+function PersonalCenter() {
+  const { lang } = useLang();
+  return (
+    <main className="min-h-dvh bg-background px-6 py-10 text-foreground">
+      <div className="mx-auto max-w-5xl">
+        <Link href="/" className="text-sm text-muted-foreground hover:text-foreground">
+          ← {lang === "zh" ? "返回实盘看板" : "Back to dashboard"}
+        </Link>
+        <h1 className="mt-10 text-4xl">{lang === "zh" ? "个人中心" : "Personal center"}</h1>
+      </div>
+    </main>
+  );
+}
+
 function Router() {
   return (
     <Switch>
       <Route path="/"><ClubEntry><Home /></ClubEntry></Route>
+      <Route path="/account"><ClubEntry><PersonalCenter /></ClubEntry></Route>
       <Route path="/deribit"><ClubEntry><Deribit /></ClubEntry></Route>
       <Route path={"/courses"} component={Courses} />
       <Route path={"/courses/admin"} component={CourseAdmin} />
