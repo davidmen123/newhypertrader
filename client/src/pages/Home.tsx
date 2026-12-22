@@ -142,7 +142,7 @@ export default function Home() {
   }, [lang]);
 
   const pageBackground = isDark
-    ? "#000000"
+    ? "var(--background)"
     : "linear-gradient(180deg, #fbfcfa 0%, #f4f6f2 46%, #eef1ed 100%)";
   const heroTitleColor = isDark ? "#fffef8" : "#101214";
   const heroAccentColor = isDark ? "rgb(242 231 201 / 88%)" : "rgb(31 107 79 / 86%)";

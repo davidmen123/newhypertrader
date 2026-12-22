@@ -20,7 +20,7 @@ export default function PageShell({
   const isDark = theme === "dark";
 
   const pageBackground = isDark
-    ? "#000000"
+    ? "var(--background)"
     : "linear-gradient(180deg, #fbfcfa 0%, #f4f6f2 46%, #eef1ed 100%)";
   const heroTitleColor = isDark ? "#fffef8" : "#101214";
   const subtleTextColor = isDark ? "rgb(230 230 224 / 76%)" : "rgb(75 82 89 / 72%)";

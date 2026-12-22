@@ -44,7 +44,7 @@ export default function About() {
   ];
 
   return (
-    <div lang={zh ? "zh-CN" : "en"} className="min-h-dvh bg-[#faf9f3] text-[#173e32] dark:bg-[#12231f] dark:text-[#f0eee3]">
+    <div lang={zh ? "zh-CN" : "en"} className="min-h-dvh bg-[#faf9f3] text-[#173e32] dark:bg-background dark:text-[#f0eee3]">
       <div className="mx-auto max-w-5xl px-5 text-sm leading-[1.85] sm:px-12 [&_h1]:[font-family:var(--song)] [&_h2]:[font-family:var(--song)] [&_h3]:[font-family:var(--song)]"
         style={{ "--song": '"Noto Serif SC", "Songti SC", STSong, Georgia, serif' } as React.CSSProperties}>
         <header className="flex min-h-16 items-center justify-between border-b border-current/20">

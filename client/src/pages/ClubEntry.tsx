@@ -70,7 +70,7 @@ export default function ClubEntry({ children }: { children: ReactNode }) {
   const gold = dark ? "text-[#ceb27b]" : "text-[#906f36]";
   const song = '"Noto Serif SC", "Songti SC", STSong, serif';
   return (
-    <main className={`relative isolate flex min-h-dvh flex-col overflow-hidden px-[5.6%] ${dark ? "bg-[#12231e] text-[#eeeade]" : "bg-[#f7f5ee] text-[#173b31]"}`}>
+    <main className={`relative isolate flex min-h-dvh flex-col overflow-hidden px-[5.6%] ${dark ? "bg-background text-[#eeeade]" : "bg-[#f7f5ee] text-[#173b31]"}`}>
       <header className="flex h-16 items-center justify-between border-b border-current/15 md:h-20">
         <span className="text-[23px] tracking-tight md:text-[25px]" style={{fontFamily:"Georgia,serif"}}>PnLNote</span>
         <nav className="text-xs">

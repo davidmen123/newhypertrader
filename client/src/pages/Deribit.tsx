@@ -1,3 +1,4 @@
+import { useTheme } from "@/contexts/ThemeContext";
 import AccountMenu from "@/components/AccountMenu";
 import { useState, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
@@ -63,6 +64,7 @@ function CollapsibleSection({ label, defaultOpen = true, children }: Collapsible
 }
 
 export default function Deribit() {
+  const { theme } = useTheme();
   const { tr, lang } = useLang();
 
   // Page view counter: increment on mount, display total
@@ -87,7 +89,7 @@ export default function Deribit() {
     <div
       className="min-h-screen text-foreground"
       style={{
-        background:
+        background: theme === "dark" ? "var(--background)" :
           "radial-gradient(ellipse at 15% 0%, oklch(26% 0.045 215 / 55%) 0%, transparent 55%), " +
           "radial-gradient(ellipse at 85% 100%, oklch(21% 0.035 195 / 45%) 0%, transparent 55%), " +
           "oklch(17% 0.022 205)",
