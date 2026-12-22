@@ -6,7 +6,6 @@ import superjson from "superjson";
 import {
   ArrowLeft,
   ArrowRight,
-  BookOpen,
   Check,
   CheckCircle2,
   Clock3,
@@ -32,11 +31,11 @@ import {
 
 type Catalog = inferRouterOutputs<AppRouter>["courses"]["catalog"];
 type CourseClient = ReturnType<typeof createTRPCProxyClient<AppRouter>>;
-import MemberLogin, {
+import {
   type MemberIdentity,
   memberClient,
 } from "@/components/courses/MemberLogin";
-import { Link } from "wouter";
+import { Link, Redirect } from "wouter";
 const GOLD = "rgb(185 151 77)";
 function duration(seconds: number) {
   if (!seconds) return "时长待补充";
@@ -61,7 +60,7 @@ function loadProgress() {
 }
 
 export default function Courses() {
-  const [mode, setMode] = useState<"loading" | "preview" | "email">("loading");
+  const [mode, setMode] = useState<"loading" | "preview" | "redirect">("loading");
   const [member, setMember] = useState<MemberIdentity>();
   const memberRef = useRef<MemberIdentity | undefined>(undefined);
   const [syncError, setSyncError] = useState("");
@@ -222,14 +221,13 @@ export default function Courses() {
       .query()
       .then(async status => {
         if (!active) return;
-        setMode(status.mode);
         if (status.member) await enterMember(status.member);
+        else setMode(status.mode === "preview" ? "preview" : "redirect");
       })
       .catch(e => {
-        if (active)
-          setError(
-            e instanceof Error ? e.message : "登录服务加载失败，请刷新重试"
-          );
+        if (!active) return;
+        if (e?.data?.code === "UNAUTHORIZED") setMode("redirect");
+        else setError("暂时无法加载课程，请稍后重试。");
       });
     return () => {
       active = false;
@@ -251,7 +249,7 @@ export default function Courses() {
             setClient(undefined);
             setCatalog(undefined);
             setSubtitles("");
-            setError("登录已过期或授权已撤销，请重新登录。");
+            setMode("redirect");
           }
         })
         .catch(() => {
@@ -314,6 +312,7 @@ export default function Courses() {
     if (member) {
       try {
         await memberClient.courses.members.logout.mutate();
+        setMode("redirect");
       } catch (e) {
         setError(e instanceof Error ? e.message : "退出失败，请重试");
         return;
@@ -332,72 +331,71 @@ export default function Courses() {
     setKey("");
     setError("");
   }
+  if (mode === "redirect") return <Redirect to="/" replace />;
   return (
     <PageShell
       wide
       title="课程中心"
       subtitle="从知道到做到，建立自己的投资交易系统。"
     >
-      {!catalog ? (
-        <section className="glass-card p-6 sm:p-9 grid gap-8 md:grid-cols-2">
-          <div>
-            <div
-              className="flex items-center gap-2 text-xs tracking-widest mb-5"
-              style={{ color: GOLD }}
-            >
-              <BookOpen size={15} /> 会员学习空间
-            </div>
-            <h2 className="text-2xl font-light leading-relaxed mb-4">
-              在这里，持续学习与复盘
-            </h2>
-            <p className="text-sm text-muted-foreground leading-8">
-              内部专题课，陪伴你从认知走向实践。
-            </p>
+      {!catalog && mode === "loading" ? (
+        error ? (
+          <div role="alert" className="flex items-center gap-4 py-8 text-sm">
+            {error}
+            <Button variant="outline" onClick={() => window.location.reload()}>重新加载</Button>
           </div>
-          <div className="border-t pt-6 md:border-t-0 md:border-l md:pl-8 md:pt-0">
-            {mode === "loading" ? (
-              <p role="status" className="text-sm">
-                {error || "正在检查登录服务…"}
-              </p>
-            ) : mode === "email" ? (
-              <MemberLogin onLogin={enterMember} />
-            ) : (
-              <form
-                onSubmit={login}
-                className="space-y-4 border-t pt-6 md:border-t-0 md:border-l md:pl-8 md:pt-0"
-              >
-                <div className="flex items-center gap-2 text-sm">
-                  <LockKeyhole size={16} /> 管理员预览
+        ) : (
+          <div role="status" className="border-t motion-safe:animate-pulse">
+            <span className="sr-only">正在加载课程和学习进度…</span>
+            {[0, 1].map(index => (
+              <div key={index} aria-hidden="true" className="grid grid-cols-[100px_minmax(0,1fr)] sm:grid-cols-[185px_minmax(0,1fr)] gap-5 sm:gap-9 items-center py-7 sm:py-9 border-b">
+                <div className="h-36 sm:h-56 bg-muted" />
+                <div className="space-y-4">
+                  <div className="h-3 w-16 rounded bg-muted" />
+                  <div className="h-6 w-4/5 max-w-sm rounded bg-muted" />
+                  <div className="h-4 w-2/3 max-w-xs rounded bg-muted" />
+                  <div className="h-4 w-24 rounded bg-muted" />
                 </div>
-                <p className="text-xs text-muted-foreground leading-6">
-                  课程正在准备中，暂未向学员开放。
-                </p>
-                <label htmlFor="course-admin-key" className="block text-sm">
-                  管理口令
-                </label>
-                <Input
-                  id="course-admin-key"
-                  type="password"
-                  autoComplete="off"
-                  value={key}
-                  onChange={e => setKey(e.target.value)}
-                  required
-                />
-                <Button
-                  disabled={busy || !key}
-                  type="submit"
-                  className="w-full"
-                >
-                  {busy ? "验证中…" : "进入课程中心"}
-                </Button>
-                {error && (
-                  <p role="alert" className="text-sm text-red-500">
-                    {error}
-                  </p>
-                )}
-              </form>
-            )}
+              </div>
+            ))}
           </div>
+        )
+      ) : !catalog ? (
+        <section className="glass-card mx-auto max-w-md p-6 sm:p-9">
+          <form
+            onSubmit={login}
+            className="space-y-4"
+          >
+            <div className="flex items-center gap-2 text-sm">
+              <LockKeyhole size={16} /> 管理员预览
+            </div>
+            <p className="text-xs text-muted-foreground leading-6">
+              课程正在准备中，暂未向学员开放。
+            </p>
+            <label htmlFor="course-admin-key" className="block text-sm">
+              管理口令
+            </label>
+            <Input
+              id="course-admin-key"
+              type="password"
+              autoComplete="off"
+              value={key}
+              onChange={e => setKey(e.target.value)}
+              required
+            />
+            <Button
+              disabled={busy || !key}
+              type="submit"
+              className="w-full"
+            >
+              {busy ? "验证中…" : "进入课程中心"}
+            </Button>
+            {error && (
+              <p role="alert" className="text-sm text-red-500">
+                {error}
+              </p>
+            )}
+          </form>
         </section>
       ) : (
         <>

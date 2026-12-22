@@ -14,6 +14,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    "version": "2.0.0",
+    "date": "2026-12-22",
+    "zh": "温格私享 VIP 会员平台正式上线。全新登录首页，实盘看板仅限会员访问。课程中心支持视频和资料管理，独立管理后台支持会员授权与到期提醒。",
+    "en": "Launched the Wenge VIP platform with a new sign-in page, members-only live dashboards, course video and resource management, and a dedicated admin area for access and expiry reminders."
+  },
+  {
     "version": "1.67.0",
     "date": "2026-12-04",
     "zh": "首页新增导航菜单",
