@@ -1,19 +1,22 @@
 import ClubEntry from "./pages/ClubEntry";
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
-import FeedbackWidget from "./components/FeedbackWidget";
-import AskWengerDialog from "./components/AskWengerDialog";
+import { MessageSquareText } from "lucide-react";
+import { OPEN_ASK_WENGER_EVENT } from "@/lib/ask-wenger";
+import { deferVisit } from "@/lib/defer-visit";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import { LangProvider } from "./contexts/LangContext";
+import { LangProvider, useLang } from "./contexts/LangContext";
 const Home = lazy(() => import("./pages/Home"));
 const Deribit = lazy(() => import("./pages/Deribit"));
 const Analytics = lazy(() => import("./pages/Analytics"));
-import Faq from "./pages/Faq";
-import About from "./pages/About";
+const Faq = lazy(() => import("./pages/Faq"));
+const About = lazy(() => import("./pages/About"));
+const FeedbackWidget = lazy(() => import("./components/FeedbackWidget"));
+const AskWengerDialog = lazy(() => import("./components/AskWengerDialog"));
 const Courses = lazy(() => import("./pages/Courses"));
 const CourseAdmin = lazy(() => import("./pages/CourseAdmin"));
 const SidebarDemo = lazy(() => import("./pages/SidebarDemo"));
@@ -42,31 +45,37 @@ function AnalyticsTracker() {
 
   useEffect(() => {
     const startTime = Date.now();
+    const page = window.location.pathname;
+    const referrer = document.referrer;
     let visitId: number | null = null;
-    let durationSent = false;
-
-    // One row per visit: insert on load, capture its id.
-    trackMutation
-      .mutateAsync({
-        page: window.location.pathname,
+    let duration: number | undefined;
+    const visit = deferVisit(() => {
+      const endpoint = import.meta.env.VITE_ANALYTICS_ENDPOINT;
+      const siteId = import.meta.env.VITE_ANALYTICS_WEBSITE_ID;
+      if (endpoint && siteId) {
+        const script = document.createElement("script");
+        script.src = endpoint + "/umami";
+        script.dataset.websiteId = siteId;
+        script.async = true;
+        document.head.appendChild(script);
+      }
+      trackMutation.mutateAsync({
+        page,
         userAgent: navigator.userAgent,
-        referrer: document.referrer,
-        // Silent read of the device timezone (no permission prompt) — the
-        // server cross-checks it against the IP's country to flag proxies.
+        referrer,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      })
-      .then((res) => {
+      }).then(res => {
         visitId = res?.id ?? null;
-      })
-      .catch(() => {});
+        if (visitId != null && duration !== undefined) {
+          updateDurationMutation.mutate({ id: visitId, duration });
+        }
+      }).catch(() => {});
+    });
 
-    // On leave, update that row's dwell time instead of inserting a new one.
-    // visibilitychange→hidden fires more reliably than beforeunload on mobile.
     const sendDuration = () => {
-      if (durationSent || visitId == null) return;
-      durationSent = true;
-      const duration = Math.round((Date.now() - startTime) / 1000);
-      updateDurationMutation.mutate({ id: visitId, duration });
+      if (duration !== undefined) return;
+      duration = Math.round((Date.now() - startTime) / 1000);
+      if (visitId != null) updateDurationMutation.mutate({ id: visitId, duration });
     };
     const onVisibility = () => {
       if (document.visibilityState === "hidden") sendDuration();
@@ -75,6 +84,7 @@ function AnalyticsTracker() {
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", sendDuration);
     return () => {
+      visit.cancel();
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", sendDuration);
     };
@@ -83,6 +93,37 @@ function AnalyticsTracker() {
   }, []);
 
   return null;
+}
+
+function DialogLaunchers() {
+  const { tr } = useLang();
+  // undefined until the first click. Keep drafts mounted once opened.
+  const [feedback, setFeedback] = useState<boolean>();
+  const [ask, setAsk] = useState<boolean>();
+  useEffect(() => {
+    const open = () => setAsk(true);
+    window.addEventListener(OPEN_ASK_WENGER_EVENT, open);
+    return () => window.removeEventListener(OPEN_ASK_WENGER_EVENT, open);
+  }, []);
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={tr.feedback}
+        title={tr.feedback}
+        aria-haspopup="dialog"
+        aria-expanded={!!feedback}
+        onClick={() => setFeedback(true)}
+        className="fixed bottom-6 right-6 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+      >
+        <MessageSquareText className="h-5 w-5" />
+      </button>
+      <Suspense fallback={<span role="status" className="sr-only">{tr.loading}</span>}>
+        {feedback !== undefined && <FeedbackWidget open={feedback} setOpen={setFeedback} />}
+        {ask !== undefined && <AskWengerDialog open={ask} setOpen={setAsk} />}
+      </Suspense>
+    </>
+  );
 }
 
 function App() {
@@ -97,8 +138,7 @@ function App() {
             <Toaster />
             <AnalyticsTracker />
             <Suspense fallback={<p className="p-8" role="status">正在加载…</p>}><Router /></Suspense>
-            <AskWengerDialog />
-            <FeedbackWidget />
+            <DialogLaunchers />
           </TooltipProvider>
         </LangProvider>
       </ThemeProvider>

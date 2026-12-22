@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { HelpCircle, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -13,24 +13,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useLang } from "@/contexts/LangContext";
-import { OPEN_ASK_WENGER_EVENT } from "@/lib/ask-wenger";
 import { trpc } from "@/lib/trpc";
 
 const MAX_LEN = 1000;
 
-export default function AskWengerDialog() {
+export default function AskWengerDialog({ open, setOpen }: { open: boolean; setOpen: (open: boolean) => void }) {
   const { lang, tr } = useLang();
   const t = (zh: string, en: string) => (lang === "zh" ? zh : en);
-  const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState("");
   const [contact, setContact] = useState("");
   const [website, setWebsite] = useState("");
-
-  useEffect(() => {
-    const openDialog = () => setOpen(true);
-    window.addEventListener(OPEN_ASK_WENGER_EVENT, openDialog);
-    return () => window.removeEventListener(OPEN_ASK_WENGER_EVENT, openDialog);
-  }, []);
 
   const submit = trpc.feedback.submit.useMutation({
     onSuccess: () => {

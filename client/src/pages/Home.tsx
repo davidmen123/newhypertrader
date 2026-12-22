@@ -1,3 +1,4 @@
+import { deferVisit } from "@/lib/defer-visit";
 import { memberClient } from "@/components/courses/MemberLogin";
 import { lazy, Suspense, useState, useEffect, useLayoutEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
@@ -94,8 +95,10 @@ export default function Home() {
   const incrementMutation = trpc.pageViews.increment.useMutation();
 
   useEffect(() => {
-    incrementMutation.mutateAsync().catch(() => { /* silently ignore */ });
-
+    const visit = deferVisit(() => {
+      incrementMutation.mutateAsync().catch(() => { /* silently ignore */ });
+    });
+    return visit.flush;
   }, []);
 
   // Match the zh kicker's width to the hero title width by measuring natural

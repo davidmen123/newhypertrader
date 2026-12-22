@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Loader2, MessageSquareText, Send } from "lucide-react";
+import { Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useLang } from "@/contexts/LangContext";
@@ -10,7 +10,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,9 +17,8 @@ import { Textarea } from "@/components/ui/textarea";
 
 const MAX_LEN = 1000;
 
-export default function FeedbackWidget() {
+export default function FeedbackWidget({ open, setOpen }: { open: boolean; setOpen: (open: boolean) => void }) {
   const { tr } = useLang();
-  const [open, setOpen] = useState(false);
   const [content, setContent] = useState("");
   const [contact, setContact] = useState("");
   const [website, setWebsite] = useState(""); // honeypot, must stay empty
@@ -57,17 +55,6 @@ export default function FeedbackWidget() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <button
-          type="button"
-          aria-label={tr.feedback}
-          title={tr.feedback}
-          className="fixed bottom-6 right-6 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-        >
-          <MessageSquareText className="h-5 w-5" />
-        </button>
-      </DialogTrigger>
-
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{tr.feedback}</DialogTitle>
