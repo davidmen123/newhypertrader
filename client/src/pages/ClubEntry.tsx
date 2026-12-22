@@ -3,11 +3,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Moon, Sun } from "lucide-react";
 import { Link } from "wouter";
 import MemberLogin, { memberClient } from "@/components/courses/MemberLogin";
+import { useLang } from "@/contexts/LangContext";
 import { useTheme } from "@/contexts/ThemeContext";
 
 export default function ClubEntry({ children }: { children: ReactNode }) {
   const [state, setState] = useState<"loading"|"guest"|"member"|"error">("loading");
   const { theme, toggleTheme } = useTheme();
+  const { lang, setLang } = useLang();
+  const zh = lang === "zh";
   const cache = useQueryClient();
   useEffect(() => {
     let active = true;
@@ -45,26 +48,49 @@ export default function ClubEntry({ children }: { children: ReactNode }) {
   }, [state, cache]);
   if (state === "member") return <>{children}</>;
   const dark = theme === "dark";
-  return <main className={`min-h-dvh flex flex-col px-6 sm:px-12 lg:px-[7%] ${dark ? "bg-[#101b18] text-[#f5f1e8]" : "bg-[#f5f3eb] text-[#18392f]"}`}>
-    <header className="flex items-center justify-between border-b border-current/15 py-5">
-      <span className="text-2xl" style={{fontFamily:"Georgia,serif"}}>PnLNote</span>
-      <button className="rounded-full border border-current/20 p-2.5" aria-label="切换明暗主题" onClick={toggleTheme}>
-        {dark ? <Sun size={16}/> : <Moon size={16}/>}
-      </button>
-    </header>
-    <div className="my-auto mx-auto w-full max-w-5xl grid gap-9 py-10 md:py-20 md:grid-cols-[1.2fr_1fr] md:items-center lg:gap-24">
-      <section>
-        <p className={`text-xs tracking-[0.22em] ${dark?"text-amber-200":"text-[#90632a]"}`}>PRIVATE INVESTMENT CLUB</p>
-        <h1 className="mt-6 font-serif text-[clamp(3rem,7vw,5.75rem)] leading-tight tracking-wide">温格私享</h1>
-        <p className="mt-6 text-sm leading-7 opacity-80 sm:text-base">从知道到做到，建立自己的投资交易系统。</p>
-        <p className="mt-2 text-xs tracking-[0.25em] opacity-70">风控 · 累积 · 复利</p>
-        <Link href="/about" className="mt-7 inline-flex items-center gap-2 border-b border-current/40 pb-1 text-sm">了解社群 <ArrowUpRight size={15}/></Link>
-      </section>
-      <section className="rounded-2xl border bg-card text-card-foreground p-6 sm:p-10 shadow-[0_16px_60px_rgba(23,47,36,0.08)]">
-        {state === "loading" ? <p role="status">正在检查会员身份…</p> :
-         state === "error" ? <div role="alert">暂时无法验证会员身份。<button className="underline" onClick={()=>setState("loading")}>重新检查</button></div> :
-         <MemberLogin dashboard onLogin={async () => {setState("member")}}/>}
-      </section>
-    </div>
-  </main>;
+  const gold = dark ? "text-[#ceb27b]" : "text-[#906f36]";
+  const song = '"Noto Serif SC", "Songti SC", STSong, serif';
+  return (
+    <main className={`relative isolate flex min-h-dvh flex-col overflow-hidden px-[5.6%] ${dark ? "bg-[#12231e] text-[#eeeade]" : "bg-[#f7f5ee] text-[#173b31]"}`}>
+      <header className="flex h-16 items-center justify-between border-b border-current/15 md:h-20">
+        <span className="text-[23px] tracking-tight md:text-[25px]" style={{fontFamily:"Georgia,serif"}}>PnLNote</span>
+        <nav className="flex items-center gap-2 text-xs md:gap-4">
+          <Link href="/about" className="flex items-center gap-1 py-3 hover:underline">
+            {zh ? "关于社群" : "About"} <ArrowUpRight size={14}/>
+          </Link>
+          <button className="p-3" aria-label={zh ? "切换明暗主题" : "Toggle theme"} onClick={toggleTheme}>
+            {dark ? <Sun size={17}/> : <Moon size={17}/>}
+          </button>
+          <button className="py-3" onClick={() => setLang(zh ? "en" : "zh")}>{zh ? "EN" : "中"}</button>
+        </nav>
+      </header>
+      <div className="mx-auto grid w-full max-w-[1280px] flex-1 content-center items-center justify-between gap-y-12 px-[3%] py-12 md:grid-cols-[55%_36%] md:px-[4%] md:py-20">
+        <section style={{fontFamily:song}}>
+          <p className={`font-mono text-[11px] tracking-[.18em] ${gold}`}>PRIVATE INVESTMENT CLUB</p>
+          <h1 style={{fontFamily:song}} className="my-5 whitespace-nowrap text-[11.5vw] leading-[1.28] font-semibold tracking-[.04em] md:text-[min(6.65vw,96px)]">
+            温格私享<em className={`ml-[.26em] text-[.62em] font-medium tracking-tight ${gold}`} style={{fontFamily:'"Cormorant Garamond", Georgia, serif'}}>VIP</em>
+          </h1>
+          <p className="text-[clamp(16px,1.85vw,23px)] leading-[1.92] tracking-[.035em]">
+            {zh ? "从知道到做到，" : "Put knowledge into practice."}<br/>
+            {zh ? "建立自己的投资交易系统。" : "Build your own trading system."}
+          </p>
+          <div className={`mt-6 mb-4 w-10 border-t md:mt-10 ${gold}`}/>
+          <p className="font-sans text-xs tracking-[.17em] opacity-75">{zh ? "风控　·　累积　·　复利" : "Risk · Discipline · Growth"}</p>
+        </section>
+        <section className="min-w-0 md:[&_h3]:text-[26px]" style={{ "--club-serif":song } as React.CSSProperties}>
+          {state === "loading" ? <p role="status">{zh ? "正在检查会员身份…" : "Checking membership…"}</p> :
+           state === "error" ? <div role="alert">{zh ? "暂时无法验证会员身份。" : "Unable to verify membership. "}<button className="underline" onClick={()=>setState("loading")}>{zh ? "重新检查" : "Retry"}</button></div> :
+           <MemberLogin dashboard english={!zh} onLogin={async () => {setState("member")}}/>}
+        </section>
+      </div>
+      <svg aria-hidden="true" className={`pointer-events-none absolute bottom-9 -left-[4%] -z-10 w-[66%] opacity-25 max-md:w-full ${gold}`} viewBox="0 0 640 160" fill="none" stroke="currentColor" strokeWidth=".52">
+        {Array.from({length:28},(_,i)=>(
+          <path key={i} d={`M0 ${65+i*2.5} C155 ${164-i*2} 198 ${43+i*4} 320 ${91+i*1.45} S492 ${150-i*4.6} 638 ${82+i*2}`}/>
+        ))}
+      </svg>
+      <footer className="border-t border-current/15 py-6 font-mono text-[11px] tracking-wider">
+        © {new Date().getFullYear()} PnLNote
+      </footer>
+    </main>
+  );
 }

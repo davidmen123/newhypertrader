@@ -14,9 +14,11 @@ export type MemberIdentity = NonNullable<
 >;
 export default function MemberLogin({
   dashboard = false,
+  english = false,
   onLogin,
 }: {
   dashboard?: boolean;
+  english?: boolean;
   // eslint-disable-next-line no-unused-vars -- Callback type.
   onLogin: (member: MemberIdentity) => Promise<void>;
 }) {
@@ -46,9 +48,12 @@ export default function MemberLogin({
       setBusy(false);
     }
   }
+  const fieldStyle = dashboard
+    ? "rounded-none border-0 border-b border-current/20 bg-transparent dark:bg-transparent px-0 h-12 shadow-none placeholder:text-current/55"
+    : undefined;
   return (
     <form
-      className="space-y-4"
+      className={dashboard ? "space-y-3" : "space-y-4"}
       onSubmit={async e => {
         e.preventDefault();
         if (!sent) {
@@ -70,16 +75,25 @@ export default function MemberLogin({
         }
       }}
     >
-      <h3 className={dashboard ? "text-2xl font-serif" : "text-sm"}>{dashboard ? "会员登录" : "会员邮箱登录"}</h3>
-      <p className="text-xs text-muted-foreground leading-6">
-        仅限已授权会员，使用邮箱验证码登录。
-      </p>
-      <label className="block text-sm" htmlFor="member-email">
-        授权邮箱
+      {dashboard ? (
+        <h3 className="mb-8 text-2xl tracking-wider" style={{fontFamily:"var(--club-serif)"}}>
+          {english ? "Member sign in" : "会员登录"}
+        </h3>
+      ) : (
+        <>
+          <h3 className="text-sm">会员邮箱登录</h3>
+          <p className="text-xs text-muted-foreground leading-6">
+            仅限已授权会员，使用邮箱验证码登录。
+          </p>
+        </>
+      )}
+      <label className={dashboard ? "block text-[13px] mb-0" : "block text-sm"} htmlFor="member-email">
+        {english ? "Member email" : "授权邮箱"}
       </label>
       <Input
         id="member-email"
-        placeholder="请输入授权邮箱"
+        className={fieldStyle}
+        placeholder={english ? "Email address" : dashboard ? "请输入您的邮箱地址" : "请输入授权邮箱"}
         type="email"
         autoComplete="email"
         required
@@ -90,10 +104,11 @@ export default function MemberLogin({
       {sent && (
         <>
           <label className="block text-sm" htmlFor="member-code">
-            6 位验证码
+            {english ? "6-digit code" : "6 位验证码"}
           </label>
           <Input
             id="member-code"
+            className={fieldStyle}
             inputMode="numeric"
             autoComplete="one-time-code"
             pattern="[0-9]{6}"
@@ -104,9 +119,15 @@ export default function MemberLogin({
           />
         </>
       )}
-      <Button type="submit" className={dashboard ? "w-full h-11 bg-[#235343] hover:bg-[#193f34] text-white" : "w-full"} disabled={busy}>
-        {busy ? "处理中…" : sent ? (dashboard ? "验证并进入实盘看板" : "验证并进入课程") : "获取验证码"}
+      <Button type="submit" className={dashboard ? "w-full mt-6 h-12 rounded-sm justify-between px-5 tracking-wider bg-[#204d3e] hover:bg-[#193f34] text-[#f7f5ee] dark:bg-[#d6e5da] dark:text-[#12231e] dark:hover:bg-[#c5d8cb]" : "w-full"} disabled={busy}>
+        {english
+          ? busy ? "Processing…" : sent ? "Verify and enter" : "Get code"
+          : busy ? "处理中…" : sent ? (dashboard ? "验证并进入实盘看板" : "验证并进入课程") : "获取验证码"}
+        {dashboard && <span aria-hidden="true" className="text-xl">⟶</span>}
       </Button>
+      {dashboard && !sent && (
+        <p className="text-xs opacity-75">{english ? "For authorized members only" : "仅限已授权会员访问"}</p>
+      )}
       {sent && (
         <div className="flex justify-between text-xs">
           <button
@@ -114,7 +135,7 @@ export default function MemberLogin({
             disabled={busy || wait > 0}
             onClick={() => void send()}
           >
-            {wait ? `${wait} 秒后重发` : "重新发送"}
+            {english ? (wait ? `Resend in ${wait}s` : "Resend") : wait ? `${wait} 秒后重发` : "重新发送"}
           </button>
           <button
             type="button"
@@ -124,7 +145,7 @@ export default function MemberLogin({
               setMessage("");
             }}
           >
-            更换邮箱
+            {english ? "Change email" : "更换邮箱"}
           </button>
         </div>
       )}
