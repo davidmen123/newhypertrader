@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight, Moon, Sun } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { Link } from "wouter";
 import MemberLogin, { memberClient } from "@/components/courses/MemberLogin";
 import { useLang } from "@/contexts/LangContext";
@@ -8,8 +8,8 @@ import { useTheme } from "@/contexts/ThemeContext";
 
 export default function ClubEntry({ children }: { children: ReactNode }) {
   const [state, setState] = useState<"loading"|"guest"|"member"|"error">("loading");
-  const { theme, toggleTheme } = useTheme();
-  const { lang, setLang } = useLang();
+  const { theme } = useTheme();
+  const { lang } = useLang();
   const zh = lang === "zh";
   const cache = useQueryClient();
   useEffect(() => {
@@ -54,14 +54,10 @@ export default function ClubEntry({ children }: { children: ReactNode }) {
     <main className={`relative isolate flex min-h-dvh flex-col overflow-hidden px-[5.6%] ${dark ? "bg-[#12231e] text-[#eeeade]" : "bg-[#f7f5ee] text-[#173b31]"}`}>
       <header className="flex h-16 items-center justify-between border-b border-current/15 md:h-20">
         <span className="text-[23px] tracking-tight md:text-[25px]" style={{fontFamily:"Georgia,serif"}}>PnLNote</span>
-        <nav className="flex items-center gap-2 text-xs md:gap-4">
+        <nav className="text-xs">
           <Link href="/about" className="flex items-center gap-1 py-3 hover:underline">
             {zh ? "关于社群" : "About"} <ArrowUpRight size={14}/>
           </Link>
-          <button className="p-3" aria-label={zh ? "切换明暗主题" : "Toggle theme"} onClick={toggleTheme}>
-            {dark ? <Sun size={17}/> : <Moon size={17}/>}
-          </button>
-          <button className="py-3" onClick={() => setLang(zh ? "en" : "zh")}>{zh ? "EN" : "中"}</button>
         </nav>
       </header>
       <div className="mx-auto grid w-full max-w-[1280px] flex-1 content-center items-center justify-between gap-y-12 px-[3%] py-12 md:grid-cols-[55%_36%] md:px-[4%] md:py-20">
