@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useState, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import { useLang } from "@/contexts/LangContext";
 import { Info, RefreshCw } from "lucide-react";
@@ -164,23 +164,33 @@ function SectionTitle({ children }: { children: ReactNode }) {
 
 // accountId selects which configured Hyperliquid account to read. Left undefined
 // (the home page) it reads the default account.
-export default function AccountOverview({ accountId }: { accountId?: string } = {}) {
+export default function AccountOverview({ accountId, prioritizeBalance = false }: { accountId?: string; prioritizeBalance?: boolean } = {}) {
   const { lang } = useLang();
   const [denomination, setDenomination] = useState<"USDC" | "BTC" | "CNY">("USDC");
 
-  const { data, isLoading, isFetching, refetch } = trpc.hyperliquid.accountOverview.useQuery(
-    { accountId },
-    { refetchInterval: 30_000 }
-  );
+  // Keep the expensive history/FX request out of the first tRPC batch.
+  const [ready, setReady] = useState(!prioritizeBalance);
+  useEffect(() => {
+    if (ready) return;
+    const timer = window.setTimeout(() => setReady(true), 300);
+    return () => window.clearTimeout(timer);
+  }, [ready]);
 
-  const { data: metricsData } = trpc.hyperliquid.tradeMetrics.useQuery(
+  const { data, dataUpdatedAt, isError, isFetching, refetch } = trpc.hyperliquid.accountOverview.useQuery(
     { accountId },
-    { refetchInterval: 60_000 }
+    { enabled: ready, refetchInterval: 30_000 }
   );
+  const { data: preview } = trpc.hyperliquid.balancePreview.useQuery(undefined, {
+    enabled: prioritizeBalance && !accountId && !data,
+    retry: false,
+    refetchOnWindowFocus: false,
+    gcTime: 0,
+  });
+  const metricsData = data?.metrics;
 
   const { data: openOrdersData } = trpc.hyperliquid.openOrders.useQuery(
     { accountId },
-    { refetchInterval: 10_000 }
+    { enabled: ready, refetchInterval: 10_000, staleTime: 5_000 }
   );
 
   const fmt = (v: number | null | undefined, decimals = 2) => {
@@ -208,15 +218,24 @@ export default function AccountOverview({ accountId }: { accountId?: string } = 
 
   const t = (zh: string, en: string) => (lang === "zh" ? zh : en);
 
-  if (isLoading) {
+  const time = (stamp: number) => new Date(stamp).toLocaleTimeString(lang === "zh" ? "zh-CN" : "en-GB", { hour12: false });
+  if (!data) {
     return (
-      <div className="glass-card px-4 sm:px-8 py-5 sm:py-7 fade-in">
-        <div className="text-muted-foreground text-sm animate-pulse">{t("加载账户概览...", "Loading account overview...")}</div>
+      <div className="glass-card px-4 sm:px-8 py-5 sm:py-7" role="status">
+        {preview && prioritizeBalance && !accountId && (
+          <>
+            <p className="text-xs text-muted-foreground">{t("账户权益快照", "Equity snapshot")} · {time(preview.asOf)}</p>
+            <p className="my-2 text-2xl font-mono">{fmt(preview.equity)} USDC</p>
+          </>
+        )}
+        {isError ? (
+          <button className="underline" onClick={() => refetch()}>{t("概览加载失败，点击重试", "Overview unavailable. Retry")}</button>
+        ) : (
+          <div className="text-muted-foreground text-sm motion-safe:animate-pulse">{t("正在更新账户概览…", "Updating account overview…")}</div>
+        )}
       </div>
     );
   }
-
-  if (!data) return null;
 
   const isBtc = denomination === "BTC";
   const isCny = denomination === "CNY";
@@ -319,6 +338,10 @@ export default function AccountOverview({ accountId }: { accountId?: string } = 
           <h2 className="text-xl sm:text-2xl font-light" style={{ fontFamily: "Cormorant Garamond, serif" }}>
             {t("账户概览", "Account Overview")}
           </h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {t("上次获取", "Last fetched")} {time(dataUpdatedAt)}
+            {isFetching ? t(" · 更新中", " · Updating") : isError ? t(" · 更新失败", " · Refresh failed") : ""}
+          </p>
           <div className="mt-2" style={{ width: 40, height: 1, background: "rgb(215 187 114 / 62%)" }} />
         </div>
         <div className="flex items-center gap-3">

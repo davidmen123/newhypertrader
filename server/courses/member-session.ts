@@ -93,6 +93,22 @@ export function requestIp(ctx: TrpcContext) {
     ? raw.split(",")[0].trim()
     : (ctx.req.socket?.remoteAddress ?? "local");
 }
+// Share only simultaneous reads of the same access token. Never cache a
+// completed authorization or share refresh-token rotation across responses.
+const pendingChecks = new Map<string, ReturnType<typeof activeMemberForUser>>();
+
+async function verifyAccess(token: string) {
+  const pending = pendingChecks.get(token);
+  if (pending) return pending;
+  const check = supabaseRequest<AuthUser>("/auth/v1/user", { token }).then(activeMemberForUser);
+  pendingChecks.set(token, check);
+  try {
+    return await check;
+  } finally {
+    pendingChecks.delete(token);
+  }
+}
+
 // Validate with Supabase on the server, then read fresh membership. Never trust a client role/email.
 export async function requireCourseMember(ctx: TrpcContext) {
   const tokens = courseCookies(ctx);
@@ -104,15 +120,13 @@ export async function requireCourseMember(ctx: TrpcContext) {
   let user: AuthUser | undefined;
   if (tokens.access) {
     try {
-      user = await supabaseRequest<AuthUser>("/auth/v1/user", {
-        token: tokens.access,
-      });
+      return await verifyAccess(tokens.access);
     } catch (error) {
       if (!(error instanceof SupabaseResponseError) || error.status !== 401)
         throw error;
     }
   }
-  if (!user && tokens.refresh) {
+  if (tokens.refresh) {
     try {
       const session = await supabaseRequest<AuthSession>(
         "/auth/v1/token?grant_type=refresh_token",
@@ -127,6 +141,10 @@ export async function requireCourseMember(ctx: TrpcContext) {
       writeCourseSession(ctx, null);
     }
   }
+  return activeMemberForUser(user);
+}
+
+async function activeMemberForUser(user: AuthUser | undefined) {
   if (!user?.id || !user.email || !user.email_confirmed_at)
     throw new TRPCError({
       code: "UNAUTHORIZED",

@@ -1,12 +1,16 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "wouter";
 import MemberLogin, { memberClient } from "@/components/courses/MemberLogin";
 import { useLang } from "@/contexts/LangContext";
 import { useTheme } from "@/contexts/ThemeContext";
 
+// Keep the owner marker outside the query cache so its GC timer cannot evict it.
+const owners = new WeakMap<QueryClient, string>();
+
 export default function ClubEntry({ children }: { children: ReactNode }) {
+  const [memberId, setMemberId] = useState("");
   const [state, setState] = useState<"loading"|"guest"|"member"|"error">("loading");
   const { theme } = useTheme();
   const { lang } = useLang();
@@ -15,15 +19,26 @@ export default function ClubEntry({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     let checking = false;
+    let lastCheck = -Infinity;
     async function check() {
-      if (checking || document.hidden) return;
+      if (checking || document.hidden || !active) return;
+      if (performance.now() - lastCheck < 1500) return;
+      lastCheck = performance.now();
       checking = true;
       try {
         const status = await memberClient.courses.members.status.query();
         if (!active) return;
         if (status.mode !== "email") setState("error");
-        else if (status.member) setState("member");
-        else {
+        else if (status.member) {
+          const previous = owners.get(cache);
+          if (previous !== status.member.id) {
+            cache.clear();
+            owners.set(cache, status.member.id);
+          }
+          setMemberId(status.member.id);
+          setState("member");
+        } else {
+          owners.delete(cache);
           setState("guest");
           cache.clear();
         }
@@ -46,7 +61,7 @@ export default function ClubEntry({ children }: { children: ReactNode }) {
       window.removeEventListener("pageshow", check);
     };
   }, [state, cache]);
-  if (state === "member") return <>{children}</>;
+  if (state === "member") return <Fragment key={memberId}>{children}</Fragment>;
   const dark = theme === "dark";
   const gold = dark ? "text-[#ceb27b]" : "text-[#906f36]";
   const song = '"Noto Serif SC", "Songti SC", STSong, serif';
@@ -76,7 +91,12 @@ export default function ClubEntry({ children }: { children: ReactNode }) {
         <section className="min-w-0 md:[&_h3]:text-[26px]" style={{ "--club-serif":song } as React.CSSProperties}>
           {state === "loading" ? <p role="status">{zh ? "正在检查会员身份…" : "Checking membership…"}</p> :
            state === "error" ? <div role="alert">{zh ? "暂时无法验证会员身份。" : "Unable to verify membership. "}<button className="underline" onClick={()=>setState("loading")}>{zh ? "重新检查" : "Retry"}</button></div> :
-           <MemberLogin dashboard english={!zh} onLogin={async () => {setState("member")}}/>}
+           <MemberLogin dashboard english={!zh} onLogin={async member => {
+           cache.clear();
+           owners.set(cache, member.id);
+           setMemberId(member.id);
+           setState("member");
+         }}/>}
         </section>
       </div>
       <svg aria-hidden="true" className={`pointer-events-none absolute bottom-9 -left-[4%] -z-10 w-[66%] opacity-25 max-md:w-full ${gold}`} viewBox="0 0 640 160" fill="none" stroke="currentColor" strokeWidth=".52">

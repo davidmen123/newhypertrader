@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import LessonResources from "@/components/courses/LessonResources";
 import { createTRPCProxyClient, httpBatchLink } from "@trpc/client";
@@ -60,6 +61,7 @@ function loadProgress() {
 }
 
 export default function Courses() {
+  const cache = useQueryClient();
   const [mode, setMode] = useState<"loading" | "preview" | "redirect">("loading");
   const [member, setMember] = useState<MemberIdentity>();
   const memberRef = useRef<MemberIdentity | undefined>(undefined);
@@ -312,6 +314,7 @@ export default function Courses() {
     if (member) {
       try {
         await memberClient.courses.members.logout.mutate();
+        cache.clear();
         setMode("redirect");
       } catch (e) {
         setError(e instanceof Error ? e.message : "退出失败，请重试");

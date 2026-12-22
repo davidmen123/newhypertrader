@@ -82,10 +82,20 @@ afterEach(() => {
 describe("whitelist member security", () => {
   it("blocks direct reads of dashboard data before login", async () => {
     const caller = hyperliquidRouter.createCaller({ ...context(""), isAdmin: false });
+    await expect(caller.balancePreview()).rejects.toMatchObject({code:"UNAUTHORIZED"});
     await expect(caller.accountOverview()).rejects.toMatchObject({code:"UNAUTHORIZED"});
     await expect(caller.pnlHistory({})).rejects.toMatchObject({code:"UNAUTHORIZED"});
     await expect(caller.positions()).rejects.toMatchObject({code:"UNAUTHORIZED"});
     expect(requests).toHaveLength(0);
+  });
+  it("coalesces simultaneous dashboard checks only for the same access token", async () => {
+    const read = (token: string) => hyperliquidRouter.createCaller({
+      ...context("__Host-course_access=" + token), isAdmin: false,
+    }).accounts();
+    await Promise.all([read("valid"), read("valid"), read("other")]);
+    expect(requests.filter(r => r.path === "/auth/v1/user")).toHaveLength(2);
+    await read("valid");
+    expect(requests.filter(r => r.path === "/auth/v1/user")).toHaveLength(3);
   });
   it("shares one check per dashboard request and ignores course flags", async () => {
     Object.assign(member!, {access_live:false, access_series:false});

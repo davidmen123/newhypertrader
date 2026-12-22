@@ -187,7 +187,7 @@ function PositionTargets({ position, accountEquity, lang }: { position: Hyperliq
   );
 }
 
-export default function PositionsTable({ accountId }: { accountId?: string } = {}) {
+export default function PositionsTable({ accountId, sharedOverview = false }: { accountId?: string; sharedOverview?: boolean } = {}) {
   const { tr, lang } = useLang();
   const t = (zh: string, en: string) => (lang === "zh" ? zh : en);
   const { data, isLoading, error, refetch, isFetching } = trpc.hyperliquid.positions.useQuery(
@@ -196,7 +196,7 @@ export default function PositionsTable({ accountId }: { accountId?: string } = {
   );
   const { data: accountOverview } = trpc.hyperliquid.accountOverview.useQuery(
     { accountId },
-    { refetchInterval: 30_000, refetchOnWindowFocus: false }
+    { enabled: !sharedOverview, refetchInterval: 30_000, refetchOnWindowFocus: false }
   );
   const accountEquity = num(accountOverview?.totalEquityUsdc);
 

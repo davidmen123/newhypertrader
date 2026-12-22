@@ -4,6 +4,7 @@ import { TRPCError } from "@trpc/server";
 import { ownerProcedure, router } from "../_core/trpc.js";
 import {
   getHyperliquidAccountOverview,
+  getBalancePreview,
   getHyperliquidCapitalFlows,
   getHyperliquidBtcPrice,
   getHyperliquidCandles,
@@ -698,6 +699,9 @@ export const hyperliquidRouter = router({
       } as const;
       return fetchYahooHistory(symbols[input.benchmark], input.startDate, input.endDate);
     }),
+
+  balancePreview: dashboardProcedure
+    .query(({ ctx }) => withAccount(ctx, undefined, getBalancePreview)),
 
   accountOverview: dashboardProcedure
     .input(accountInput.optional())

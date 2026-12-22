@@ -1,22 +1,37 @@
 import { memberClient } from "@/components/courses/MemberLogin";
-import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { lazy, Suspense, useState, useEffect, useLayoutEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
-import FaqSection from "@/components/FaqSection";
-import LiveTicker from "@/components/LiveTicker";
 import PositionsTable from "@/components/PositionsTable";
 import OpenOrdersTable from "@/components/OpenOrdersTable";
-import OrderHistoryTable from "@/components/OrderHistoryTable";
-import PnlChart from "@/components/PnlChart";
 import AccountOverview from "@/components/AccountOverview";
-import EconomicCalendar from "@/components/EconomicCalendar";
-import TradeHistory from "@/components/TradeHistory";
-import EarningsCalendar from "@/components/EarningsCalendar";
-import PositionCalculator from "@/components/PositionCalculator";
 import Changelog from "@/components/Changelog";
 import { useLang } from "@/contexts/LangContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { ChevronDown, Moon, Sun } from "lucide-react";
 import { Link } from "wouter";
+
+const PnlChart = lazy(() => import("@/components/PnlChart"));
+const EconomicCalendar = lazy(() => import("@/components/EconomicCalendar"));
+const EarningsCalendar = lazy(() => import("@/components/EarningsCalendar"));
+const TradeHistory = lazy(() => import("@/components/TradeHistory"));
+const OrderHistoryTable = lazy(() => import("@/components/OrderHistoryTable"));
+const FaqSection = lazy(() => import("@/components/FaqSection"));
+const PositionCalculator = lazy(() => import("@/components/PositionCalculator"));
+const LiveTicker = lazy(() => import("@/components/LiveTicker"));
+
+function Deferred({ delay, children }: { delay: number; children: React.ReactNode }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setReady(true), delay);
+    return () => window.clearTimeout(timer);
+  }, [delay]);
+  return ready ? children : <SectionPlaceholder />;
+}
+
+function SectionPlaceholder() {
+  const { tr } = useLang();
+  return <div role="status" className="py-5 text-sm text-muted-foreground motion-safe:animate-pulse">{tr.loading}</div>;
+}
 
 interface CollapsibleSectionProps {
   label: string;
@@ -62,7 +77,9 @@ function CollapsibleSection({ label, defaultOpen = true, children }: Collapsible
           transition: "max-height 0.3s ease",
         }}
       >
-        {children}
+        {(open || defaultOpen) && (
+          <Suspense fallback={<SectionPlaceholder />}>{children}</Suspense>
+        )}
       </div>
     </section>
   );
@@ -331,32 +348,32 @@ export default function Home() {
 
           {/* 0. Live Market — always open */}
           <CollapsibleSection label={tr.liveMarket} defaultOpen={true}>
-            <LiveTicker />
+            <Deferred delay={850}><LiveTicker /></Deferred>
           </CollapsibleSection>
 
           {/* 1. Account Overview — always open */}
           <CollapsibleSection label={lang === "zh" ? "账户概览" : "Account Overview"} defaultOpen={true}>
-            <AccountOverview />
+            <AccountOverview prioritizeBalance />
           </CollapsibleSection>
 
           {/* 2. Positions — always open */}
           <CollapsibleSection label={tr.positions} defaultOpen={true}>
-            <PositionsTable />
+            <Deferred delay={100}><PositionsTable sharedOverview /></Deferred>
           </CollapsibleSection>
 
           {/* 3. Open Orders — default open */}
           <CollapsibleSection label={lang === "zh" ? "当前委托" : "Open Orders"} defaultOpen={true}>
-            <OpenOrdersTable />
+            <Deferred delay={100}><OpenOrdersTable /></Deferred>
           </CollapsibleSection>
 
           {/* 4. Trading tools — keep the single entry card visible */}
           <CollapsibleSection label={lang === "zh" ? "辅助工具" : "Trading Tools"} defaultOpen={true}>
-            <PositionCalculator />
+            <Deferred delay={1300}><PositionCalculator /></Deferred>
           </CollapsibleSection>
 
-          {/* 5. PnL History — default collapsed on mobile, open on desktop */}
+          {/* 5. PnL History — deferred until after core account queries */}
           <CollapsibleSection label={tr.pnlHistory} defaultOpen={true}>
-            <PnlChart />
+            <Deferred delay={2200}><PnlChart /></Deferred>
           </CollapsibleSection>
 
           {/* 6. Trade History — default collapsed */}

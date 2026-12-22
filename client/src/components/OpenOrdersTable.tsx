@@ -103,7 +103,7 @@ export default function OpenOrdersTable() {
   const { lang } = useLang();
   const t = (zh: string, en: string) => (lang === "zh" ? zh : en);
   const { data, isLoading, error, refetch, isFetching } = trpc.hyperliquid.openOrders.useQuery(
-    undefined,
+    { accountId: undefined },
     { refetchInterval: 10_000 }
   );
 

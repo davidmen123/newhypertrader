@@ -445,9 +445,38 @@ export function getActiveHyperliquidPerpStates(
   });
 }
 
+// Only used for an indicative first paint. Full account reads always fetch live data.
+const pendingSpot = new Map<string, Promise<HyperliquidSpotClearinghouseState>>();
+const lastSpotEquity = new Map<string, { equity: number; asOf: number }>();
+
+export async function getBalancePreview() {
+  const user = assertAddress();
+  const previous = lastSpotEquity.get(user);
+  if (previous && Date.now() - previous.asOf < 60_000) return previous;
+  await getHyperliquidSpotState();
+  return lastSpotEquity.get(user) ?? null;
+}
+
 export async function getHyperliquidSpotState() {
   const user = assertAddress();
-  return callInfo<HyperliquidSpotClearinghouseState>({ type: "spotClearinghouseState", user });
+  const pending = pendingSpot.get(user);
+  if (pending) return pending;
+  const request = readSpotState(user);
+  pendingSpot.set(user, request);
+  try {
+    return await request;
+  } finally {
+    pendingSpot.delete(user);
+  }
+}
+
+async function readSpotState(user: string) {
+  const state = await callInfo<HyperliquidSpotClearinghouseState>({ type: "spotClearinghouseState", user });
+  const equity = getHyperliquidSpotEquityUsdc(state);
+  // Zero spot equity needs the portfolio/perp fallback in the full overview.
+  if (equity > 0) lastSpotEquity.set(user, { equity, asOf: Date.now() });
+  else lastSpotEquity.delete(user);
+  return state;
 }
 
 async function getHyperliquidSpotMetaAndAssetContexts() {
