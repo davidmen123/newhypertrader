@@ -1,7 +1,7 @@
-import { ArrowLeft, ArrowUpRight, Moon, Sun } from "lucide-react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { Link } from "wouter";
 import { useLang } from "@/contexts/LangContext";
-import { useTheme } from "@/contexts/ThemeContext";
+import AccountMenu from "@/components/AccountMenu";
 
 const section = "grid gap-y-5 border-b border-current/20 py-7 sm:py-9 md:grid-cols-[29%_1fr] md:gap-x-[3%]";
 const heading = "mt-1 text-[clamp(20px,2.6vw,28px)] font-medium leading-relaxed";
@@ -11,8 +11,7 @@ const copy = "text-[#4b5852] dark:text-[#c3cec7]";
 const email = "pnlnotes@gmail.com";
 
 export default function About() {
-  const { lang, setLang } = useLang();
-  const { theme, toggleTheme } = useTheme();
+  const { lang } = useLang();
   const zh = lang === "zh";
   const t = (cn: string, en: string) => zh ? cn : en;
   const approaches = [
@@ -54,12 +53,7 @@ export default function About() {
           </Link>
           <div className="flex items-center">
             <span className="mr-2 text-[13px] tracking-wider">{t("社群介绍", "About")}</span>
-            <button className="grid size-11 place-items-center" onClick={toggleTheme} aria-label={t("切换明暗主题", "Toggle theme")}>
-              {theme === "dark" ? <Sun size={16}/> : <Moon size={16}/>}
-            </button>
-            <button className="size-11 text-xs" onClick={() => setLang(zh ? "en" : "zh")} aria-label={t("切换到英文", "切换到中文")}>
-              {zh ? "EN" : "中"}
-            </button>
+            <AccountMenu />
           </div>
         </header>
         <main>

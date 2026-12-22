@@ -1,3 +1,4 @@
+import AccountMenu from "@/components/AccountMenu";
 import { useState, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import LiveTicker from "@/components/deribit/LiveTicker";
@@ -62,7 +63,7 @@ function CollapsibleSection({ label, defaultOpen = true, children }: Collapsible
 }
 
 export default function Deribit() {
-  const { tr, lang, setLang } = useLang();
+  const { tr, lang } = useLang();
 
   // Page view counter: increment on mount, display total
   const incrementMutation = trpc.pageViews.increment.useMutation();
@@ -126,15 +127,9 @@ export default function Deribit() {
               </div>
             </div>
 
-            {/* Right: date + lang switch */}
+            {/* Right: date and account */}
             <div className="flex flex-col items-end gap-3">
-              <button
-                onClick={() => setLang(lang === "en" ? "zh" : "en")}
-                className="pill-tab text-xs"
-                style={{ minWidth: 60 }}
-              >
-                {tr.langSwitch}
-              </button>
+              <AccountMenu />
               <div
                 style={{
                   fontFamily: "DM Mono, monospace",

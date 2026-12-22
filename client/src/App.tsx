@@ -1,3 +1,4 @@
+import AccountMenu from "@/components/AccountMenu";
 import ClubEntry from "./pages/ClubEntry";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Toaster } from "@/components/ui/sonner";
@@ -27,9 +28,12 @@ function PersonalCenter() {
   return (
     <main className="min-h-dvh bg-background px-6 py-10 text-foreground">
       <div className="mx-auto max-w-5xl">
-        <Link href="/" className="text-sm text-muted-foreground hover:text-foreground">
-          ← {lang === "zh" ? "返回实盘看板" : "Back to dashboard"}
-        </Link>
+        <div className="flex items-center justify-between gap-4">
+          <Link href="/" className="text-sm text-muted-foreground hover:text-foreground">
+            ← {lang === "zh" ? "返回实盘看板" : "Back to dashboard"}
+          </Link>
+          <AccountMenu />
+        </div>
         <h1 className="mt-10 text-4xl">{lang === "zh" ? "个人中心" : "Personal center"}</h1>
       </div>
     </main>

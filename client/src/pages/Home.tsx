@@ -1,6 +1,6 @@
 import { deferVisit } from "@/lib/defer-visit";
-import { memberClient } from "@/components/courses/MemberLogin";
-import { lazy, Suspense, useContext, useState, useEffect, useLayoutEffect, useRef } from "react";
+import AccountMenu from "@/components/AccountMenu";
+import { lazy, Suspense, useState, useEffect, useLayoutEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import PositionsTable from "@/components/PositionsTable";
 import OpenOrdersTable from "@/components/OpenOrdersTable";
@@ -8,12 +8,7 @@ import AccountOverview from "@/components/AccountOverview";
 import Changelog from "@/components/Changelog";
 import { useLang } from "@/contexts/LangContext";
 import { useTheme } from "@/contexts/ThemeContext";
-import { ChevronDown, Moon, Sun, UserRound, CircleUserRound, LogOut } from "lucide-react";
-import { MaskedEmailContext } from "./ClubEntry";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem,
-  DropdownMenuSeparator, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { ChevronDown } from "lucide-react";
 import { Link } from "wouter";
 
 const PnlChart = lazy(() => import("@/components/PnlChart"));
@@ -92,9 +87,7 @@ function CollapsibleSection({ label, defaultOpen = true, children }: Collapsible
 
 export default function Home() {
   const { tr, lang } = useLang();
-  const maskedEmail = useContext(MaskedEmailContext);
-  const [leaving, setLeaving] = useState(false);
-  const { theme, toggleTheme } = useTheme();
+  const { theme } = useTheme();
   const isDark = theme === "dark";
 
   // Count the visit server-side; the total is no longer displayed.
@@ -200,39 +193,7 @@ export default function Home() {
                   <Link href="/courses" className="py-2 text-muted-foreground hover:text-foreground transition-colors">{lang === "zh" ? "课程中心" : "Courses"}</Link>
                   <Link href="/about" className="py-2 text-muted-foreground hover:text-foreground transition-colors">{lang === "zh" ? "社群介绍" : "Community"}</Link>
                 </nav>
-                <div className="flex items-center gap-2">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger disabled={leaving}
-                      aria-label={lang === "zh" ? "个人账户" : "My account"}
-                      className="flex min-h-10 items-center gap-2 rounded-full border px-3 text-sm hover:bg-muted">
-                      <UserRound size={16} />
-                      <span className="hidden max-w-40 truncate sm:block">{maskedEmail}</span>
-                      <ChevronDown size={14} />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" sideOffset={8} className="w-48">
-                      <DropdownMenuItem asChild className="min-h-11">
-                        <Link href="/account"><CircleUserRound />{lang === "zh" ? "个人中心" : "Personal center"}</Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onSelect={toggleTheme} className="min-h-11">
-                        {isDark ? <Sun /> : <Moon />}
-                        {lang === "zh" ? (isDark ? "切换到浅色" : "切换到暗色") : (isDark ? "Light mode" : "Dark mode")}
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem disabled={leaving} className="min-h-11" onSelect={async () => {
-                        setLeaving(true);
-                        try {
-                          await memberClient.courses.members.logout.mutate();
-                          window.location.replace("/");
-                        } catch {
-                          setLeaving(false);
-                          window.alert(lang === "zh" ? "退出失败，请稍后重试" : "Sign out failed. Please retry.");
-                        }
-                      }}>
-                        <LogOut />{lang === "zh" ? "退出登录" : "Sign out"}
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
+                <AccountMenu />
               </div>
             </div>
 

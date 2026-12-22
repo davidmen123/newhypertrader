@@ -1,3 +1,4 @@
+import AccountMenu from "@/components/AccountMenu";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import PageShell from "@/components/PageShell";
@@ -6,6 +7,7 @@ import MemberAdmin from "@/components/courses/MemberAdmin";
 import { memberClient } from "@/components/courses/MemberLogin";
 
 export default function CourseAdmin() {
+  const [email, setEmail] = useState<string | null>(null);
   const [state, setState] = useState<"loading" | "admin" | "denied" | "error">(
     "loading"
   );
@@ -14,8 +16,9 @@ export default function CourseAdmin() {
     memberClient.courses.members.status
       .query()
       .then(result => {
-        if (active)
-          setState(result.member?.role === "admin" ? "admin" : "denied");
+        if (!active) return;
+        setEmail(result.member?.maskedEmail ?? null);
+        setState(result.member?.role === "admin" ? "admin" : "denied");
       })
       .catch(() => {
         if (active) setState("error");
@@ -27,6 +30,7 @@ export default function CourseAdmin() {
   return (
     <PageShell
       wide
+      accountMenu={<AccountMenu maskedEmail={email} />}
       title="课程管理后台"
       subtitle="管理视频课程、会员授权与观看记录。"
     >

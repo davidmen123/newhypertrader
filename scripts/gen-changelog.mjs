@@ -232,6 +232,12 @@ function build() {
         zh: "全新设计会员登录首页及看板简化",
         en: "Redesigned the member sign-in page and simplified the dashboard",
       },
+      {
+        version: "2.1.0",
+        date: "2026-12-22",
+        zh: "主题切换和退出统一放入账户菜单",
+        en: "Moved theme switching and sign-out into the account menu",
+      },
     ].reverse();
   }
 

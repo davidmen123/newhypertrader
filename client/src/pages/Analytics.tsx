@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { trpc } from "@/lib/trpc";
 import { writeAdminKey } from "@/lib/adminKey";
-import { ArrowLeft, Clock, Globe, Info, Laptop, MapPin, Monitor, Moon, Plus, RefreshCw, Smartphone, Sun, Trash2 } from "lucide-react";
+import { ArrowLeft, Clock, Globe, Info, Laptop, MapPin, Monitor, Plus, RefreshCw, Smartphone, Trash2 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { useTheme } from "@/contexts/ThemeContext";
 import { PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip as RechartsTooltip } from "recharts";
 import OkxDashboard from "@/components/OkxDashboard";
 import PolymarketEquity from "@/components/PolymarketEquity";
@@ -959,8 +958,6 @@ const PERIODS: Array<{ key: Period; label: string }> = [
 ];
 
 function AnalyticsDashboard() {
-  const { theme, toggleTheme } = useTheme();
-  const isDark = theme === "dark";
   const [period, setPeriod] = useState<Period>("week");
   const [view, setView] = useState<"traffic" | "reviews" | "accounts" | "assistant" | "scanner">("traffic");
   const [customStart, setCustomStart] = useState(() => utc8DateStr(Date.now() - 6 * DAY_MS));
@@ -1054,15 +1051,6 @@ function AnalyticsDashboard() {
                   <RefreshCw size={13} className={isFetching ? "animate-spin" : ""} />
                 </button>
               )}
-              <button
-                type="button"
-                onClick={toggleTheme}
-                className="header-icon-button"
-                title={isDark ? "切换到白天" : "切换到黑夜"}
-                aria-label={isDark ? "切换到白天" : "切换到黑夜"}
-              >
-                {isDark ? <Sun size={14} /> : <Moon size={14} />}
-              </button>
               <a
                 href="/"
                 className="text-muted-foreground hover:text-foreground transition-colors p-1"

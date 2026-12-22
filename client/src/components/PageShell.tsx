@@ -1,16 +1,22 @@
+import AccountMenu from "@/components/AccountMenu";
 import { type ReactNode } from "react";
 import { Link } from "wouter";
-import { Moon, Sun, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useLang } from "@/contexts/LangContext";
 import { useTheme } from "@/contexts/ThemeContext";
 
-// Shared wrapper for the secondary content pages (FAQ) so they match the
-// homepage: same background, a minimal header that links back home, the
-// theme/language toggles, and the disclaimer footer.
-export default function PageShell({ title, subtitle, children, wide = false }: { title: string; subtitle?: string; children: ReactNode; wide?: boolean }) {
+export default function PageShell({
+  title, subtitle, children, wide = false, accountMenu = <AccountMenu />,
+}: {
+  title: string;
+  subtitle?: string;
+  children: ReactNode;
+  wide?: boolean;
+  accountMenu?: ReactNode;
+}) {
   const widthClass = wide ? "max-w-6xl" : "max-w-4xl";
-  const { lang, setLang } = useLang();
-  const { theme, toggleTheme } = useTheme();
+  const { lang } = useLang();
+  const { theme } = useTheme();
   const isDark = theme === "dark";
 
   const pageBackground = isDark
@@ -40,24 +46,7 @@ export default function PageShell({ title, subtitle, children, wide = false }: {
               <span>PnLNote.com&nbsp;&nbsp;/&nbsp;&nbsp;{lang === "zh" ? "返回实盘看板" : "Back to Dashboard"}</span>
             </Link>
 
-            <div className="flex items-center gap-1.5">
-              <button
-                onClick={toggleTheme}
-                className="header-icon-button"
-                title={isDark ? "切换到白天" : "切换到黑夜"}
-                aria-label={isDark ? "切换到白天" : "切换到黑夜"}
-              >
-                {isDark ? <Sun size={14} /> : <Moon size={14} />}
-              </button>
-              <button
-                onClick={() => setLang(lang === "en" ? "zh" : "en")}
-                className="header-icon-button header-lang-button"
-                title={lang === "en" ? "切换到中文" : "Switch to English"}
-                aria-label={lang === "en" ? "切换到中文" : "Switch to English"}
-              >
-                {lang === "en" ? "中" : "EN"}
-              </button>
-            </div>
+            {accountMenu}
           </div>
 
           <div className="mt-8 sm:mt-10">

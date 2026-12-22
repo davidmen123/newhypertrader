@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import AccountMenu from "@/components/AccountMenu";
 import { useCallback, useEffect, useRef, useState } from "react";
 import LessonResources from "@/components/courses/LessonResources";
 import { createTRPCProxyClient, httpBatchLink } from "@trpc/client";
@@ -61,7 +61,6 @@ function loadProgress() {
 }
 
 export default function Courses() {
-  const cache = useQueryClient();
   const [mode, setMode] = useState<"loading" | "preview" | "redirect">("loading");
   const [member, setMember] = useState<MemberIdentity>();
   const memberRef = useRef<MemberIdentity | undefined>(undefined);
@@ -310,17 +309,7 @@ export default function Courses() {
       /* Optional persistence. */
     }
   }
-  async function logout() {
-    if (member) {
-      try {
-        await memberClient.courses.members.logout.mutate();
-        cache.clear();
-        setMode("redirect");
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "退出失败，请重试");
-        return;
-      }
-    }
+  function exitPreview() {
     memberRef.current = undefined;
     setMember(undefined);
     setCourseView("library");
@@ -338,6 +327,12 @@ export default function Courses() {
   return (
     <PageShell
       wide
+      accountMenu={
+        <AccountMenu
+          maskedEmail={member?.maskedEmail ?? null}
+          onExitPreview={mode === "preview" && catalog && !member ? exitPreview : undefined}
+        />
+      }
       title="课程中心"
       subtitle="从知道到做到，建立自己的投资交易系统。"
     >
@@ -426,7 +421,6 @@ export default function Courses() {
                 </section>
               ))}
               {accessMessage && <p role="alert" className="mt-5 text-sm text-muted-foreground">{accessMessage}</p>}
-              <button onClick={logout} className="mt-6 text-sm underline underline-offset-4">{member ? "退出登录" : "退出预览"}</button>
             </div>
           ) : courseView === "live" && liveScreen === "browse" ? (
             <section>
@@ -471,12 +465,6 @@ export default function Courses() {
                 <span>
                   已完成 {completed} / {available.length} 节已更新课程
                 </span>
-                <button
-                  onClick={logout}
-                  className="underline underline-offset-4"
-                >
-                  {member ? "退出登录" : "退出预览"}
-                </button>
               </div>
             </div>
           </section>
