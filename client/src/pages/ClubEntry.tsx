@@ -56,7 +56,6 @@ export default function ClubEntry({ children }: { children: ReactNode }) {
       <section>
         <p className={`text-xs tracking-[0.22em] ${dark?"text-amber-200":"text-[#90632a]"}`}>PRIVATE INVESTMENT CLUB</p>
         <h1 className="mt-6 font-serif text-[clamp(3rem,7vw,5.75rem)] leading-tight tracking-wide">温格私享</h1>
-        <p className="mt-3 font-serif text-2xl tracking-[0.18em]">以交易为生</p>
         <p className="mt-6 text-sm leading-7 opacity-80 sm:text-base">从知道到做到，建立自己的投资交易系统。</p>
         <p className="mt-2 text-xs tracking-[0.25em] opacity-70">风控 · 累积 · 复利</p>
         <Link href="/about" className="mt-7 inline-flex items-center gap-2 border-b border-current/40 pb-1 text-sm">了解社群 <ArrowUpRight size={15}/></Link>
