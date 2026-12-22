@@ -17,7 +17,6 @@ const TradeHistory = lazy(() => import("@/components/TradeHistory"));
 const OrderHistoryTable = lazy(() => import("@/components/OrderHistoryTable"));
 const FaqSection = lazy(() => import("@/components/FaqSection"));
 const PositionCalculator = lazy(() => import("@/components/PositionCalculator"));
-const LiveTicker = lazy(() => import("@/components/LiveTicker"));
 
 function Deferred({ delay, children }: { delay: number; children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
@@ -345,11 +344,6 @@ export default function Home() {
       {/* ── Main Content ── */}
       <main className="px-4 sm:px-12 pb-16">
         <div className="max-w-6xl mx-auto space-y-8 sm:space-y-10">
-
-          {/* 0. Live Market — always open */}
-          <CollapsibleSection label={tr.liveMarket} defaultOpen={true}>
-            <Deferred delay={850}><LiveTicker /></Deferred>
-          </CollapsibleSection>
 
           {/* 1. Account Overview — always open */}
           <CollapsibleSection label={lang === "zh" ? "账户概览" : "Account Overview"} defaultOpen={true}>
