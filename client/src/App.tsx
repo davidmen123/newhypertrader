@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import ClubEntry from "./pages/ClubEntry";
+import { lazy, Suspense, useEffect } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
@@ -8,21 +9,21 @@ import FeedbackWidget from "./components/FeedbackWidget";
 import AskWengerDialog from "./components/AskWengerDialog";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { LangProvider } from "./contexts/LangContext";
-import Home from "./pages/Home";
-import Deribit from "./pages/Deribit";
-import Analytics from "./pages/Analytics";
+const Home = lazy(() => import("./pages/Home"));
+const Deribit = lazy(() => import("./pages/Deribit"));
+const Analytics = lazy(() => import("./pages/Analytics"));
 import Faq from "./pages/Faq";
 import About from "./pages/About";
-import Courses from "./pages/Courses";
-import CourseAdmin from "./pages/CourseAdmin";
-import SidebarDemo from "./pages/SidebarDemo";
+const Courses = lazy(() => import("./pages/Courses"));
+const CourseAdmin = lazy(() => import("./pages/CourseAdmin"));
+const SidebarDemo = lazy(() => import("./pages/SidebarDemo"));
 import { trpc } from "@/lib/trpc";
 
 function Router() {
   return (
     <Switch>
-      <Route path={"/"} component={Home} />
-      <Route path={"/deribit"} component={Deribit} />
+      <Route path="/"><ClubEntry><Home /></ClubEntry></Route>
+      <Route path="/deribit"><ClubEntry><Deribit /></ClubEntry></Route>
       <Route path={"/courses"} component={Courses} />
       <Route path={"/courses/admin"} component={CourseAdmin} />
       <Route path={"/faq"} component={Faq} />
@@ -95,7 +96,7 @@ function App() {
           <TooltipProvider>
             <Toaster />
             <AnalyticsTracker />
-            <Router />
+            <Suspense fallback={<p className="p-8" role="status">正在加载…</p>}><Router /></Suspense>
             <AskWengerDialog />
             <FeedbackWidget />
           </TooltipProvider>

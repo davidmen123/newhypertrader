@@ -1,5 +1,6 @@
+import { dashboardProcedure } from "../dashboard.js";
 import { z } from "zod";
-import { publicProcedure, router } from "../_core/trpc.js";
+import { router } from "../_core/trpc.js";
 import {
   getAccountSummaries,
   getAccountSummary,
@@ -22,7 +23,7 @@ import { getSchedulerState } from "../scheduler.js";
 
 export const deribitRouter = router({
   // New procedure to calculate trade metrics like win rate and P/L ratio
-  tradeMetrics: publicProcedure.query(async () => {
+  tradeMetrics: dashboardProcedure.query(async () => {
     const allTrades = await getTradesFromDb({}); // Fetch all trades
     const btcPrice = await getIndexPrice("btc_usdc"); // Get current BTC price for conversion
 
@@ -68,19 +69,19 @@ export const deribitRouter = router({
     };
   }),
   // Account summaries for all currencies
-  accountSummaries: publicProcedure.query(async () => {
+  accountSummaries: dashboardProcedure.query(async () => {
     const summaries = await getAccountSummaries();
     return summaries;
   }),
 
   // All open positions
-  positions: publicProcedure.query(async () => {
+  positions: dashboardProcedure.query(async () => {
     const positions = await getAllPositions();
     return positions;
   }),
 
   // Recent trades from Deribit API + sync to DB
-  recentTrades: publicProcedure
+  recentTrades: dashboardProcedure
     .input(
       z.object({
         currency: z.string().optional(),
@@ -122,7 +123,7 @@ export const deribitRouter = router({
   // Backfill historical trades from Deribit API into DB.
   // Fetches up to `count` trades per currency starting from 2026-03-09.
   // Safe to call multiple times — upsert ensures no duplicates.
-  backfillHistory: publicProcedure
+  backfillHistory: dashboardProcedure
     .input(
       z.object({
         count: z.number().min(1).max(500).default(500),
@@ -170,7 +171,7 @@ export const deribitRouter = router({
     }),
 
   // Historical trades from DB with time range filter
-  historicalTrades: publicProcedure
+  historicalTrades: dashboardProcedure
     .input(
       z.object({
         currency: z.string().optional(),
@@ -185,7 +186,7 @@ export const deribitRouter = router({
     }),
 
   // Total count of trades in DB (for pagination)
-  tradeCount: publicProcedure
+  tradeCount: dashboardProcedure
     .input(
       z.object({
         currency: z.string().optional(),
@@ -208,7 +209,7 @@ export const deribitRouter = router({
   //   30D = last 30 days
   //   90D = last 90 days
   //   MAX = all data since 2026-03-09
-  pnlHistory: publicProcedure
+  pnlHistory: dashboardProcedure
     .input(
       z.object({
         denomination: z.enum(["USDC", "BTC"]).default("USDC"),
@@ -225,7 +226,7 @@ export const deribitRouter = router({
     }),
 
   // Snapshot current PnL to DB — saves BTC + USDC sub-accounts simultaneously with BTC price
-  snapshotPnl: publicProcedure
+  snapshotPnl: dashboardProcedure
     .input(z.object({ currency: z.string().optional() })) // kept for backward compat, ignored
     .mutation(async () => {
       const currencies = ["BTC", "USDC"];
@@ -270,7 +271,7 @@ export const deribitRouter = router({
     }),
 
   // Volatility indices: VIX + BTC DVOL + CRCL IV
-  volatilityIndices: publicProcedure.query(async () => {
+  volatilityIndices: dashboardProcedure.query(async () => {
     const now = Date.now();
     const start = now - 2 * 3600 * 1000;
 
@@ -436,7 +437,7 @@ export const deribitRouter = router({
   }),
 
   // Stock prices: MSTR, COIN, CRCL + HYPE (CoinGecko)
-  stockPrices: publicProcedure.query(async () => {
+  stockPrices: dashboardProcedure.query(async () => {
     const yahooHeaders = {
       "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
       Accept: "application/json",
@@ -488,17 +489,17 @@ export const deribitRouter = router({
   }),
 
   // WebSocket connection status
-  wsStatus: publicProcedure.query(() => {
+  wsStatus: dashboardProcedure.query(() => {
     return { connected: deribitWs.isConnected() };
   }),
 
   // Auto-snapshot scheduler status
-  schedulerStatus: publicProcedure.query(() => {
+  schedulerStatus: dashboardProcedure.query(() => {
     return getSchedulerState();
   }),
 
   // Account overview: merged BTC + USDC summary with IM/MM/equity/balance
-  accountOverview: publicProcedure.query(async () => {
+  accountOverview: dashboardProcedure.query(async () => {
     const [summaries, btcPrice, earliest, allSnapshots] = await Promise.all([
       getAccountSummaries(),
       getIndexPrice("btc_usdc").catch(() => 0),
@@ -652,7 +653,7 @@ export const deribitRouter = router({
   // not just today's. Supports currency filter, date range, and pagination.
   // Server-side paginated trade history from DB.
   // page is 0-indexed. pageSize defaults to 20.
-  tradeHistory: publicProcedure
+  tradeHistory: dashboardProcedure
     .input(
       z.object({
         currency: z.enum(["ALL", "BTC", "USDC"]).default("ALL"),
@@ -701,7 +702,7 @@ export const deribitRouter = router({
     }),
 
   // P&L Attribution: break down daily P&L into Theta / Delta / Vega / Residual
-  pnlAttribution: publicProcedure
+  pnlAttribution: dashboardProcedure
     .input(
       z.object({
         startDate: z.string().optional(),

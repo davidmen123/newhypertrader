@@ -1,6 +1,7 @@
+import { dashboardProcedure } from "../dashboard.js";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { ownerProcedure, publicProcedure, router } from "../_core/trpc.js";
+import { ownerProcedure, router } from "../_core/trpc.js";
 import {
   getHyperliquidAccountOverview,
   getHyperliquidCapitalFlows,
@@ -53,7 +54,7 @@ function canonicalPnlSymbol(symbol: string) {
 /**
  * Resolves the account for this call and runs the reads inside its scope.
  *
- * The default account is what the public site shows, so it stays open. Every
+ * The default account is available to active members. Every
  * other configured account is back-office data and needs the owner key — the
  * check lives here because this wraps every account-scoped read.
  */
@@ -601,14 +602,14 @@ async function getMarketIndicators() {
 }
 
 export const hyperliquidRouter = router({
-  configStatus: publicProcedure
+  configStatus: dashboardProcedure
     .input(accountInput.optional())
     .query(({ ctx, input }) => withAccount(ctx, input, async () => getHyperliquidConfigStatus())),
 
   // The switchable accounts, default first. Labels and masked addresses only.
   // Without the owner key this lists just the default account, so the existence of
   // the others is not public either.
-  accounts: publicProcedure.query(({ ctx }) =>
+  accounts: dashboardProcedure.query(({ ctx }) =>
     listHyperliquidAccounts()
       .filter((account) => ctx.isAdmin || account.id === DEFAULT_HYPERLIQUID_ACCOUNT_ID)
       .map((account) => ({
@@ -618,9 +619,9 @@ export const hyperliquidRouter = router({
       }))
   ),
 
-  perpetualAssets: publicProcedure.query(() => getHyperliquidPerpetualAssets()),
+  perpetualAssets: dashboardProcedure.query(() => getHyperliquidPerpetualAssets()),
 
-  marketTicker: publicProcedure.query(async () => {
+  marketTicker: dashboardProcedure.query(async () => {
     const [hyperliquidRes, btcYahooRes, ethYahooRes, goldYahooRes, vixRes, nas100FuturesRes, nas100Prev24hRes, shanghaiRes, hangSengRes, nikkeiRes, kospiRes, dxyRes] = await Promise.allSettled([
       getHyperliquidMarketPrices(),
       fetchYahooQuote("BTC-USD"),
@@ -675,11 +676,11 @@ export const hyperliquidRouter = router({
     };
   }),
 
-  marketIndicators: publicProcedure.query(async () => {
+  marketIndicators: dashboardProcedure.query(async () => {
     return getMarketIndicators();
   }),
 
-  benchmarkHistory: publicProcedure
+  benchmarkHistory: dashboardProcedure
     .input(z.object({
       benchmark: z.enum(["shanghai", "sp500", "nasdaq", "hangSeng", "star50", "nasdaq100", "csiA500"]),
       startDate: z.string().optional(),
@@ -698,7 +699,7 @@ export const hyperliquidRouter = router({
       return fetchYahooHistory(symbols[input.benchmark], input.startDate, input.endDate);
     }),
 
-  accountOverview: publicProcedure
+  accountOverview: dashboardProcedure
     .input(accountInput.optional())
     .query(async ({ ctx, input }) =>
       withAccount(ctx, input, async () => {
@@ -716,13 +717,13 @@ export const hyperliquidRouter = router({
       })
     ),
 
-  capitalFlows: publicProcedure
+  capitalFlows: dashboardProcedure
     .input(accountInput.optional())
     .query(async ({ ctx, input }) =>
       withAccount(ctx, input, () => getHyperliquidCapitalFlows())
     ),
 
-  tradeMetrics: publicProcedure
+  tradeMetrics: dashboardProcedure
     .input(accountInput.extend({ startDate: z.string().optional(), endDate: z.string().optional() }).optional())
     .query(async ({ ctx, input }) =>
       withAccount(ctx, input, async () => {
@@ -740,19 +741,19 @@ export const hyperliquidRouter = router({
       })
     ),
 
-  positions: publicProcedure
+  positions: dashboardProcedure
     .input(accountInput.optional())
     .query(async ({ ctx, input }) => withAccount(ctx, input, () => getHyperliquidPositions())),
 
-  openOrders: publicProcedure
+  openOrders: dashboardProcedure
     .input(accountInput.optional())
     .query(async ({ ctx, input }) => withAccount(ctx, input, () => getHyperliquidOpenOrders())),
 
-  orderHistory: publicProcedure
+  orderHistory: dashboardProcedure
     .input(accountInput.optional())
     .query(async ({ ctx, input }) => withAccount(ctx, input, () => getHyperliquidOrderHistory())),
 
-  tradeHistory: publicProcedure
+  tradeHistory: dashboardProcedure
     .input(
       z.object({
         category: z.enum(["ALL", "PERP", "SPOT"]).default("ALL"),
@@ -784,7 +785,7 @@ export const hyperliquidRouter = router({
       })
     ),
 
-  pnlBySymbol: publicProcedure
+  pnlBySymbol: dashboardProcedure
     .input(z.object({
       startDate: z.string().optional(),
       endDate: z.string().optional(),
@@ -843,7 +844,7 @@ export const hyperliquidRouter = router({
       })
     ),
 
-  candles: publicProcedure
+  candles: dashboardProcedure
     .input(
       z.object({
         coin: z.string().min(1).max(24),
@@ -873,7 +874,7 @@ export const hyperliquidRouter = router({
   // The public chart reads this to show a published review beside a trade. Drafts
   // are unfinished writing and stay with the owner — the front end used to filter
   // them out itself, which meant they still travelled to every visitor.
-  tradeReview: publicProcedure
+  tradeReview: dashboardProcedure
     .input(z.object({ tradeExecId: z.string().min(1).max(160) }))
     .query(async ({ ctx, input }) => {
       const review = (await getTradeReview(input.tradeExecId)) ?? null;
@@ -881,7 +882,7 @@ export const hyperliquidRouter = router({
       return review?.status === "published" ? review : null;
     }),
 
-  tradeReviews: publicProcedure
+  tradeReviews: dashboardProcedure
     .input(z.object({ tradeExecIds: z.array(z.string().min(1).max(160)).min(1).max(100) }))
     .query(async ({ input }) => getTradeReviews(input.tradeExecIds)),
 
@@ -932,7 +933,7 @@ export const hyperliquidRouter = router({
       return { success: true, review };
     }),
 
-  pnlHistory: publicProcedure
+  pnlHistory: dashboardProcedure
     .input(
       z.object({
         startDate: z.string().optional(),

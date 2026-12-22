@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TrpcContext } from "../_core/context";
 import { coursesRouter } from "../routers/courses";
+import { hyperliquidRouter } from "../routers/hyperliquid";
 const uid = "00000000-0000-4000-8000-000000000001";
 const row = {
   id: "00000000-0000-4000-8000-000000000002",
@@ -79,6 +80,23 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 describe("whitelist member security", () => {
+  it("blocks direct reads of dashboard data before login", async () => {
+    const caller = hyperliquidRouter.createCaller({ ...context(""), isAdmin: false });
+    await expect(caller.accountOverview()).rejects.toMatchObject({code:"UNAUTHORIZED"});
+    await expect(caller.pnlHistory({})).rejects.toMatchObject({code:"UNAUTHORIZED"});
+    await expect(caller.positions()).rejects.toMatchObject({code:"UNAUTHORIZED"});
+    expect(requests).toHaveLength(0);
+  });
+  it("shares one check per dashboard request and ignores course flags", async () => {
+    Object.assign(member!, {access_live:false, access_series:false});
+    const caller = hyperliquidRouter.createCaller({ ...context(), isAdmin:false });
+    await Promise.all([caller.accounts(), caller.accounts()]);
+    expect(requests.filter(r=>r.path==="/rest/v1/course_members")).toHaveLength(1);
+    Object.assign(member!, {expires_at:"2020-01-01T00:00:00Z"});
+    await expect(hyperliquidRouter.createCaller({...context(),isAdmin:false}).accounts()).rejects.toMatchObject({code:"FORBIDDEN"});
+    Object.assign(member!, {expires_at:null, revoked_at:new Date().toISOString()});
+    await expect(hyperliquidRouter.createCaller({...context(),isAdmin:false}).accounts()).rejects.toMatchObject({code:"FORBIDDEN"});
+  });
   it("does not accept the old administrator key in email mode", async () => {
     await expect(
       coursesRouter.createCaller(context("")).catalog()

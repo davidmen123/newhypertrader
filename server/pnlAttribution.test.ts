@@ -9,15 +9,16 @@ import { getPnlAttributionSnapshots } from "./db";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
 
-function createPublicContext(): TrpcContext {
+function createOwnerContext(): TrpcContext {
   return {
     user: null,
+    isAdmin: true,
     req: {
       protocol: "https",
       headers: {},
     } as TrpcContext["req"],
     res: {
-      clearCookie: vi.fn(),
+      setHeader: vi.fn(), clearCookie: vi.fn(),
     } as unknown as TrpcContext["res"],
   };
 }
@@ -60,7 +61,7 @@ describe("deribit.pnlAttribution router", () => {
   it("returns attribution data with default params", async () => {
     (getPnlAttributionSnapshots as ReturnType<typeof vi.fn>).mockResolvedValue(sampleAttribution);
 
-    const ctx = createPublicContext();
+    const ctx = createOwnerContext();
     const caller = appRouter.createCaller(ctx);
     const result = await caller.deribit.pnlAttribution({});
 
@@ -79,7 +80,7 @@ describe("deribit.pnlAttribution router", () => {
   it("passes startDate and limit to getPnlAttributionSnapshots", async () => {
     (getPnlAttributionSnapshots as ReturnType<typeof vi.fn>).mockResolvedValue([]);
 
-    const ctx = createPublicContext();
+    const ctx = createOwnerContext();
     const caller = appRouter.createCaller(ctx);
     await caller.deribit.pnlAttribution({ startDate: "2026-03-01", limit: 30 });
 
@@ -93,7 +94,7 @@ describe("deribit.pnlAttribution router", () => {
   it("returns empty array when no snapshots available", async () => {
     (getPnlAttributionSnapshots as ReturnType<typeof vi.fn>).mockResolvedValue([]);
 
-    const ctx = createPublicContext();
+    const ctx = createOwnerContext();
     const caller = appRouter.createCaller(ctx);
     const result = await caller.deribit.pnlAttribution({});
 
@@ -124,7 +125,7 @@ describe("deribit.pnlAttribution router", () => {
     }];
     (getPnlAttributionSnapshots as ReturnType<typeof vi.fn>).mockResolvedValue(zeroGreeks);
 
-    const ctx = createPublicContext();
+    const ctx = createOwnerContext();
     const caller = appRouter.createCaller(ctx);
     const result = await caller.deribit.pnlAttribution({});
 

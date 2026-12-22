@@ -13,8 +13,10 @@ export type MemberIdentity = NonNullable<
   >["member"]
 >;
 export default function MemberLogin({
+  dashboard = false,
   onLogin,
 }: {
+  dashboard?: boolean;
   // eslint-disable-next-line no-unused-vars -- Callback type.
   onLogin: (member: MemberIdentity) => Promise<void>;
 }) {
@@ -68,15 +70,16 @@ export default function MemberLogin({
         }
       }}
     >
-      <h3 className="text-sm">会员邮箱登录</h3>
+      <h3 className={dashboard ? "text-2xl font-serif" : "text-sm"}>{dashboard ? "会员登录" : "会员邮箱登录"}</h3>
       <p className="text-xs text-muted-foreground leading-6">
-        仅限已获授权的学员。使用邮箱验证码登录，无需设置密码。
+        仅限已授权会员，使用邮箱验证码登录。
       </p>
       <label className="block text-sm" htmlFor="member-email">
         授权邮箱
       </label>
       <Input
         id="member-email"
+        placeholder="请输入授权邮箱"
         type="email"
         autoComplete="email"
         required
@@ -101,8 +104,8 @@ export default function MemberLogin({
           />
         </>
       )}
-      <Button type="submit" className="w-full" disabled={busy}>
-        {busy ? "处理中…" : sent ? "验证并进入课程" : "获取验证码"}
+      <Button type="submit" className={dashboard ? "w-full h-11 bg-[#235343] hover:bg-[#193f34] text-white" : "w-full"} disabled={busy}>
+        {busy ? "处理中…" : sent ? (dashboard ? "验证并进入实盘看板" : "验证并进入课程") : "获取验证码"}
       </Button>
       {sent && (
         <div className="flex justify-between text-xs">

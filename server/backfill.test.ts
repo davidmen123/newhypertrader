@@ -33,11 +33,12 @@ import { upsertTrades, getTradesFromDb } from "./db";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
 
-function createPublicContext(): TrpcContext {
+function createOwnerContext(): TrpcContext {
   return {
     user: null,
+    isAdmin: true,
     req: { protocol: "https", headers: {} } as TrpcContext["req"],
-    res: { clearCookie: vi.fn() } as unknown as TrpcContext["res"],
+    res: { setHeader: vi.fn(), clearCookie: vi.fn() } as unknown as TrpcContext["res"],
   };
 }
 
@@ -71,7 +72,7 @@ describe("backfillHistory", () => {
   });
 
   it("calls getUserTradesByCurrency for BTC and USDC", async () => {
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     await caller.deribit.backfillHistory({ count: 500 });
 
     const calls = (getUserTradesByCurrency as ReturnType<typeof vi.fn>).mock.calls;
@@ -81,7 +82,7 @@ describe("backfillHistory", () => {
   });
 
   it("uses 2026-03-09 as startTimestamp", async () => {
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     await caller.deribit.backfillHistory({ count: 500 });
 
     const expectedStart = new Date("2026-03-09T00:00:00Z").getTime();
@@ -92,7 +93,7 @@ describe("backfillHistory", () => {
   });
 
   it("calls upsertTrades for each currency", async () => {
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     await caller.deribit.backfillHistory({ count: 500 });
 
     // Called twice: once for BTC, once for USDC
@@ -100,7 +101,7 @@ describe("backfillHistory", () => {
   });
 
   it("returns total synced count", async () => {
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     const result = await caller.deribit.backfillHistory({ count: 500 });
 
     // 2 trades per currency × 2 currencies = 4
@@ -112,7 +113,7 @@ describe("backfillHistory", () => {
       .mockRejectedValueOnce(new Error("BTC API error"))
       .mockResolvedValueOnce([mockApiTrade("T003", "USDC")]);
 
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     const result = await caller.deribit.backfillHistory({ count: 500 });
 
     // Only USDC succeeded
@@ -152,7 +153,7 @@ describe("tradeHistory – server-side pagination", () => {
       total: 87,
     });
 
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     const result = await caller.deribit.tradeHistory({ currency: "ALL", page: 0, pageSize: 20 });
 
     expect(result.total).toBe(87);
@@ -167,7 +168,7 @@ describe("tradeHistory – server-side pagination", () => {
       total: 87,
     });
 
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     await caller.deribit.tradeHistory({ currency: "ALL", page: 2, pageSize: 20 });
 
     expect(getTradesFromDb).toHaveBeenCalledWith(
@@ -181,7 +182,7 @@ describe("tradeHistory – server-side pagination", () => {
       total: 5,
     });
 
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     const result = await caller.deribit.tradeHistory({ currency: "ALL", page: 0, pageSize: 20 });
 
     expect(result.total).toBe(5);

@@ -32,11 +32,12 @@ import { getCombinedPnlSnapshots, getTradesFromDb } from "./db";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
 
-function createPublicContext(): TrpcContext {
+function createOwnerContext(): TrpcContext {
   return {
     user: null,
+    isAdmin: true,
     req: { protocol: "https", headers: {} } as TrpcContext["req"],
-    res: { clearCookie: vi.fn() } as unknown as TrpcContext["res"],
+    res: { setHeader: vi.fn(), clearCookie: vi.fn() } as unknown as TrpcContext["res"],
   };
 }
 
@@ -48,7 +49,7 @@ describe("pnlHistory – time range semantics", () => {
   });
 
   it("MAX range always uses 2026-03-09 as startDate", async () => {
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     await caller.deribit.pnlHistory({ denomination: "USDC" }); // no startDate = MAX
 
     expect(getCombinedPnlSnapshots).toHaveBeenCalledWith(
@@ -57,7 +58,7 @@ describe("pnlHistory – time range semantics", () => {
   });
 
   it("explicit startDate overrides default for non-MAX ranges", async () => {
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     await caller.deribit.pnlHistory({ denomination: "USDC", startDate: "2026-03-10" });
 
     expect(getCombinedPnlSnapshots).toHaveBeenCalledWith(
@@ -66,7 +67,7 @@ describe("pnlHistory – time range semantics", () => {
   });
 
   it("uses generous limit (1000) by default", async () => {
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     await caller.deribit.pnlHistory({ denomination: "USDC" });
 
     expect(getCombinedPnlSnapshots).toHaveBeenCalledWith(
@@ -75,7 +76,7 @@ describe("pnlHistory – time range semantics", () => {
   });
 
   it("passes denomination correctly", async () => {
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     await caller.deribit.pnlHistory({ denomination: "BTC" });
 
     expect(getCombinedPnlSnapshots).toHaveBeenCalledWith(
@@ -134,7 +135,7 @@ describe("tradeHistory – reads from DB", () => {
   });
 
   it("calls getTradesFromDb (not Deribit API) for trade history", async () => {
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     const result = await caller.deribit.tradeHistory({ currency: "ALL", page: 0, pageSize: 20 });
 
     expect(getTradesFromDb).toHaveBeenCalled();
@@ -143,7 +144,7 @@ describe("tradeHistory – reads from DB", () => {
   });
 
   it("maps DB fields to expected response shape", async () => {
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     const result = await caller.deribit.tradeHistory({ currency: "ALL", page: 0, pageSize: 20 });
 
     const first = result.trades[0];
@@ -157,7 +158,7 @@ describe("tradeHistory – reads from DB", () => {
   });
 
   it("passes currency filter to DB query (ALL → undefined)", async () => {
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     await caller.deribit.tradeHistory({ currency: "ALL", page: 0, pageSize: 20 });
 
     expect(getTradesFromDb).toHaveBeenCalledWith(
@@ -166,7 +167,7 @@ describe("tradeHistory – reads from DB", () => {
   });
 
   it("passes specific currency filter to DB query", async () => {
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     await caller.deribit.tradeHistory({ currency: "BTC", page: 0, pageSize: 20 });
 
     expect(getTradesFromDb).toHaveBeenCalledWith(
@@ -175,7 +176,7 @@ describe("tradeHistory – reads from DB", () => {
   });
 
   it("converts date range to timestamps correctly", async () => {
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     await caller.deribit.tradeHistory({
       currency: "ALL",
       startDate: "2026-03-09",
@@ -190,7 +191,7 @@ describe("tradeHistory – reads from DB", () => {
   });
 
   it("uses pageSize as limit and computes offset from page", async () => {
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     await caller.deribit.tradeHistory({ currency: "ALL", page: 3, pageSize: 20 });
 
     expect(getTradesFromDb).toHaveBeenCalledWith(
@@ -199,7 +200,7 @@ describe("tradeHistory – reads from DB", () => {
   });
 
   it("returns page and pageSize in response", async () => {
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     const result = await caller.deribit.tradeHistory({ currency: "ALL", page: 2, pageSize: 10 });
 
     expect(result.page).toBe(2);

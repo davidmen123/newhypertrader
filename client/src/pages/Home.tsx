@@ -1,3 +1,4 @@
+import { memberClient } from "@/components/courses/MemberLogin";
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import FaqSection from "@/components/FaqSection";
@@ -69,6 +70,7 @@ function CollapsibleSection({ label, defaultOpen = true, children }: Collapsible
 
 export default function Home() {
   const { tr, lang, setLang } = useLang();
+  const [leaving, setLeaving] = useState(false);
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "dark";
 
@@ -168,10 +170,20 @@ export default function Home() {
               </div>
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-6">
-                <nav aria-label={lang === "zh" ? "主导航" : "Main navigation"} className="flex items-center gap-4 sm:gap-6 text-sm">
+                <nav aria-label={lang === "zh" ? "主导航" : "Main navigation"} className="flex flex-wrap items-center gap-3 sm:gap-6 text-sm">
                   <Link href="/" aria-current="page" className="py-2 border-b-2 border-primary">{lang === "zh" ? "实盘看板" : "Dashboard"}</Link>
                   <Link href="/courses" className="py-2 text-muted-foreground hover:text-foreground transition-colors">{lang === "zh" ? "课程中心" : "Courses"}</Link>
                   <Link href="/about" className="py-2 text-muted-foreground hover:text-foreground transition-colors">{lang === "zh" ? "社群介绍" : "Community"}</Link>
+                  <button disabled={leaving} className="text-muted-foreground hover:text-foreground py-2" onClick={async () => {
+                    setLeaving(true);
+                    try {
+                      await memberClient.courses.members.logout.mutate();
+                      window.location.replace("/");
+                    } catch {
+                      setLeaving(false);
+                      window.alert("退出失败，请稍后重试");
+                    }
+                  }}>{lang === "zh" ? "退出登录" : "Sign out"}</button>
                 </nav>
                 <div className="flex items-center gap-1.5">
                 <button
@@ -276,8 +288,8 @@ export default function Home() {
                 }}
               >
                 {(lang === "zh"
-                  ? ["实盘教学账户全程公开", "每一笔交易实时可查", "交易逻辑在社群内呈现"]
-                  : ["A fully public live teaching account", "Every trade visible in real time", "Trade reasoning shared in the community"]
+                  ? ["会员专享实盘教学账户", "每一笔交易实时可查", "交易逻辑在社群内呈现"]
+                  : ["Members-only live teaching account", "Every trade visible in real time", "Trade reasoning shared in the community"]
                 ).map((line) => (
                   <div
                     key={line}

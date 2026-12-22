@@ -1,5 +1,6 @@
+import { dashboardProcedure } from "../dashboard.js";
 import { z } from "zod";
-import { publicProcedure, router } from "../_core/trpc.js";
+import { router } from "../_core/trpc.js";
 import {
   getAllCurrentPositions,
   getBitgetAccountOverview,
@@ -13,25 +14,25 @@ import { getIndexPrice } from "../deribit.js";
 import { getPnlSnapshots, upsertPnlSnapshot } from "../db.js";
 
 export const bitgetRouter = router({
-  configStatus: publicProcedure.query(() => getBitgetConfigStatus()),
+  configStatus: dashboardProcedure.query(() => getBitgetConfigStatus()),
 
-  unifiedAccountAssets: publicProcedure.query(async () => {
+  unifiedAccountAssets: dashboardProcedure.query(async () => {
     return getUnifiedAccountAssets();
   }),
 
-  spotAssets: publicProcedure.query(async () => {
+  spotAssets: dashboardProcedure.query(async () => {
     return getSpotAssets();
   }),
 
-  futuresAccounts: publicProcedure.query(async () => {
+  futuresAccounts: dashboardProcedure.query(async () => {
     return getFuturesAccounts("USDT-FUTURES");
   }),
 
-  accountOverview: publicProcedure.query(async () => {
+  accountOverview: dashboardProcedure.query(async () => {
     return getBitgetAccountOverview();
   }),
 
-  pnlHistory: publicProcedure
+  pnlHistory: dashboardProcedure
     .input(
       z.object({
         startDate: z.string().optional(),
@@ -49,7 +50,7 @@ export const bitgetRouter = router({
       return rows.reverse();
     }),
 
-  snapshotPnl: publicProcedure.mutation(async () => {
+  snapshotPnl: dashboardProcedure.mutation(async () => {
     const now = Date.now();
     const date = new Date(now).toISOString().slice(0, 10);
     const account = await getUnifiedAccountAssets();
@@ -91,11 +92,11 @@ export const bitgetRouter = router({
     };
   }),
 
-  positions: publicProcedure.query(async () => {
+  positions: dashboardProcedure.query(async () => {
     return getAllCurrentPositions();
   }),
 
-  tradeHistory: publicProcedure
+  tradeHistory: dashboardProcedure
     .input(
       z.object({
         category: z.enum(["ALL", "SPOT", "MARGIN", "USDT-FUTURES", "COIN-FUTURES", "USDC-FUTURES"]).default("ALL"),

@@ -30,11 +30,12 @@ import { getEarliestPnlSnapshots, getCombinedPnlSnapshots } from "./db";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
 
-function createPublicContext(): TrpcContext {
+function createOwnerContext(): TrpcContext {
   return {
     user: null,
+    isAdmin: true,
     req: { protocol: "https", headers: {} } as TrpcContext["req"],
-    res: { clearCookie: vi.fn() } as unknown as TrpcContext["res"],
+    res: { setHeader: vi.fn(), clearCookie: vi.fn() } as unknown as TrpcContext["res"],
   };
 }
 
@@ -83,7 +84,7 @@ describe("accountOverview – totalPnl computation", () => {
   it("returns null totalPnlUsdc when no snapshots exist", async () => {
     (getEarliestPnlSnapshots as ReturnType<typeof vi.fn>).mockResolvedValue({ btc: null, usdc: null });
 
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     const result = await caller.deribit.accountOverview();
 
     expect(result.totalPnlUsdc).toBeNull();
@@ -102,7 +103,7 @@ describe("accountOverview – totalPnl computation", () => {
       usdc: { balance: "40", equity: "90", snapshotAt: Date.now() - 86400000 },
     });
 
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     const result = await caller.deribit.accountOverview();
 
     expect(result.totalPnlUsdc).not.toBeNull();
@@ -121,7 +122,7 @@ describe("accountOverview – totalPnl computation", () => {
       usdc: { balance: "100", equity: "150", snapshotAt: Date.now() - 86400000 },
     });
 
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     const result = await caller.deribit.accountOverview();
 
     expect(result.totalPnlUsdc!).toBeCloseTo(-450, 1);
@@ -135,7 +136,7 @@ describe("accountOverview – totalPnl computation", () => {
       usdc: { balance: "40", equity: "80", snapshotAt: Date.now() - 86400000 },
     });
 
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     const result = await caller.deribit.accountOverview();
 
     // earliestTotal = 0 * 80000 + 80 = 80
@@ -147,7 +148,7 @@ describe("accountOverview – totalPnl computation", () => {
   it("includes all required fields in response", async () => {
     (getEarliestPnlSnapshots as ReturnType<typeof vi.fn>).mockResolvedValue({ btc: null, usdc: null });
 
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     const result = await caller.deribit.accountOverview();
 
     expect(result).toHaveProperty("totalEquityUsdc");
@@ -172,7 +173,7 @@ describe("accountOverview – totalPnl computation", () => {
       { date: "2026-03-12", equity: "1100", balance: "1100", btcBalance: "0", usdcBalance: "1100", totalPnl: "100", unrealizedPnl: "0", btcPrice: "80000", snapshotAt: 4 },
     ]);
 
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     const result = await caller.deribit.accountOverview();
 
     expect(result.maxDrawdownUsdc).toBeCloseTo(-300, 1);
@@ -186,7 +187,7 @@ describe("accountOverview – totalPnl computation", () => {
       { date: "2026-03-10", equity: "1100", balance: "1100", btcBalance: "0", usdcBalance: "1100", totalPnl: "100", unrealizedPnl: "0", btcPrice: "80000", snapshotAt: 2 },
     ]);
 
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     const result = await caller.deribit.accountOverview();
 
     expect(result.maxDrawdownUsdc).toBe(0);
@@ -197,7 +198,7 @@ describe("accountOverview – totalPnl computation", () => {
     (getEarliestPnlSnapshots as ReturnType<typeof vi.fn>).mockResolvedValue({ btc: null, usdc: null });
     (getCombinedPnlSnapshots as ReturnType<typeof vi.fn>).mockResolvedValue([]);
 
-    const caller = appRouter.createCaller(createPublicContext());
+    const caller = appRouter.createCaller(createOwnerContext());
     const result = await caller.deribit.accountOverview();
 
     expect(result.maxDrawdownUsdc).toBeNull();
