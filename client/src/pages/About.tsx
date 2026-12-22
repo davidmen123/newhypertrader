@@ -1,43 +1,130 @@
-import { Crosshair, Sprout } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Moon, Sun } from "lucide-react";
+import { Link } from "wouter";
 import { useLang } from "@/contexts/LangContext";
-import PageShell from "@/components/PageShell";
+import { useTheme } from "@/contexts/ThemeContext";
 
-const offerings = [
-  { zh: "实盘观察与策略同步", en: "Live account and strategy updates", body: "通过社群专属实盘网站，观察个人交易的记录与过程。针对市场机会，社群内会同步个人实盘策略及背后的思考。", english: "Follow the teaching account and the reasoning behind personal trading strategies shared with the community." },
-  { zh: "每月两期私享直播", en: "Two private live sessions each month", body: "围绕投资、交易、策略和工具开展专题分享，并结合成员的问题进行答疑。已发布的课程回放可在会员中心观看。", english: "Explore investment, trading, strategies and tools through live sessions and Q&A. Published replays are available in the member center." },
-  { zh: "非直播周的市场分析", en: "Market analysis between sessions", body: "在非直播周，通过图文整理一周市场状况和个人思考，为成员提供持续观察市场的视角。", english: "Written market observations and personal reflections provide a continuing perspective between live sessions." },
-  { zh: "体系课与历史内容", en: "Structured course and archive", body: "猎人模式包含完整的交易决策体系课。社群还提供知识星球的历史内容，方便成员按自己的节奏学习和回顾。", english: "Hunter Mode includes the trading decision course. Members can also revisit the community's Knowledge Planet archive." },
-  { zh: "社群交流与答疑", en: "Community discussion and questions", body: "投资交易过程中遇到疑问，可以在社群内交流，或联系温格及小助手。", english: "Discuss questions with the community or contact Wenge and the assistant." },
-];
-const modes = [
-  { icon: Sprout, image: "/images/mode-farmer.png", zh: "农民模式", en: "Farmer Mode", subtitle: "在关键节点做关键决策", subEn: "Make key decisions at key moments", body: "面向偏中长期投资的成员，关注加密资产、美股等核心资产。结合周期、估值、价格结构和市场环境，思考布局与退出的时机。它更注重耐心等待，而不是频繁操作。", english: "For members focused on medium- and long-term investing, considering cycles, valuation, price structure and market conditions when planning entries and exits." },
-  { icon: Crosshair, image: "/images/mode-hunter.png", zh: "猎人模式", en: "Hunter Mode", subtitle: "在实战中练习交易体系", subEn: "Practice a trading system in real markets", body: "面向希望系统学习主动交易的成员。围绕实际行情，观察一笔交易如何经历机会筛选、制定计划、入场、仓位管理、退出和复盘，逐步建立独立决策能力。", english: "For members studying active trading: follow opportunities from selection and planning through execution, position management, exit and review." },
-];
+const section = "grid gap-y-5 border-b border-current/20 py-7 sm:py-9 md:grid-cols-[29%_1fr] md:gap-x-[3%]";
+const heading = "mt-1 text-[clamp(20px,2.6vw,28px)] font-medium leading-relaxed";
+const accent = "text-[#8a652d] dark:text-[#daba80]";
+const caption = "font-mono text-[11px] tracking-[.16em] " + accent;
+const copy = "text-[#4b5852] dark:text-[#c3cec7]";
+const email = "pnlnotes@gmail.com";
 
 export default function About() {
-  const { lang } = useLang();
+  const { lang, setLang } = useLang();
+  const { theme, toggleTheme } = useTheme();
   const zh = lang === "zh";
+  const t = (cn: string, en: string) => zh ? cn : en;
+  const approaches = [
+    {
+      name: t("农民模式", "Farmer Mode"),
+      focus: t("中长期投资", "Long-term investing"),
+      question: t("什么时候值得长期持有？", "When is an asset worth holding?"),
+      body: t("以美股和加密资产为例，结合市场周期、估值和价格走势，讨论何时布局、持有或退出。",
+        "Using US stocks and crypto assets as examples, we look at market cycles, valuations and price trends to discuss when to enter, hold or exit."),
+    },
+    {
+      name: t("猎人模式", "Hunter Mode"),
+      focus: t("主动交易", "Active trading"),
+      question: t("机会出现时，如何按计划行动？", "How do you follow your plan when an opportunity appears?"),
+      body: t("跟踪一笔真实交易，看温格如何筛选机会、确定仓位、设置止损，再对照计划复盘。",
+        "Follow a real trade as Wenge screens opportunities, sizes a position, sets a stop and reviews the outcome against the original plan."),
+    },
+  ];
+  const offerings = [
+    [t("实盘教学", "Live account"), t("在看板查看持仓、成交和资金曲线，在群里了解每次调整的理由。",
+      "View positions, fills and the equity curve on the dashboard. Discuss the reasoning behind each change in the group.")],
+    [t("内部私享会", "Live sessions"), t("每月两期直播，分享市场观察、交易策略和工具，现场答疑。",
+      "Two live sessions each month cover markets, strategies and tools, with time for questions.")],
+    [t("市场分析", "Market notes"), t("非直播周，以图文梳理一周的市场变化和接下来值得关注的问题。",
+      "Between sessions, illustrated notes explain what changed this week and what to watch next.")],
+    [t("视频课程", "Video library"), t("课程中心收录近三年精选视频与交易决策体系课，可观看的课程以会员授权为准。",
+      "The library features selected videos from the past three years and the trading decision course. Access depends on your membership permissions.")],
+    [t("社群交流", "Discussion"), t("把交易计划和复盘带到群里交流，有疑问也可以联系温格或社群助理。",
+      "Share plans and trade reviews in the group or contact Wenge or the community assistant with questions.")],
+  ];
+
   return (
-    <PageShell title={zh ? "温格私享 VIP" : "Wenge Private VIP"} subtitle={zh ? "从认知到行动，建立自己的投资交易系统。" : "From understanding to action: build your own investment and trading system."}>
-      <section className="border-b pb-8 mb-8 space-y-4 text-sm leading-8 text-muted-foreground">
-        <p>{zh ? "温格私享 VIP 是一个以实战为导向的投资交易社群。我们围绕不同的投资风格，提供中长期投资和主动交易两种陪伴方式。" : "Wenge Private VIP is a practice-oriented investment and trading community, with separate paths for longer-term investing and active trading."}</p>
-        <p>{zh ? "在这里，你可以观察真实交易如何从机会筛选、制定计划走向执行与复盘，也可以通过专题课程、市场分析和交流，逐步形成自己的判断与规则。" : "Observe how trading decisions move from opportunity selection and planning to execution and review, and develop your own judgment through courses, market analysis and discussion."}</p>
-      </section>
-      <section className="mb-10">
-        <h2 className="text-2xl font-light mb-5">{zh ? "社群提供什么" : "What the community offers"}</h2>
-        <div className="grid gap-x-8 sm:grid-cols-2">
-          {offerings.map(item => <div key={item.en} className="border-t py-4"><h3 className="text-base mb-2">{zh ? item.zh : item.en}</h3><p className="text-sm leading-7 text-muted-foreground">{zh ? item.body : item.english}</p></div>)}
-        </div>
-      </section>
-      <section className="mb-10">
-        <h2 className="text-2xl font-light mb-5">{zh ? "两种模式，不同节奏" : "Two approaches, different rhythms"}</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {modes.map(mode => <article key={mode.en} className="glass-card overflow-hidden"><img src={mode.image} alt={zh ? mode.zh : mode.en} className="w-full block" loading="lazy" /><div className="p-5 sm:p-6"><h3 className="text-xl font-light flex items-center gap-2"><mode.icon size={18} style={{ color: "rgb(185 151 77)" }} />{zh ? mode.zh : mode.en}</h3><p className="mt-2 text-sm" style={{ color: "rgb(185 151 77)" }}>{zh ? mode.subtitle : mode.subEn}</p><p className="mt-4 text-sm leading-7 text-muted-foreground">{zh ? mode.body : mode.english}</p></div></article>)}
-        </div>
-      </section>
-      <section className="border-t pt-8 mb-10"><h2 className="text-2xl font-light mb-5">{zh ? "社群的特点" : "Our approach"}</h2><ul className="space-y-3 text-sm leading-7 text-muted-foreground">{(zh ? ["实战过程可观察：关注交易前后的判断、执行与复盘。", "两种模式可选择：根据自己的时间、风格和需求选择适合的板块。", "持续学习与交流：专题直播、图文分析和社群讨论相互结合。", "重视独立判断：理解决策过程，逐步建立自己的规则。"] : ["Observe real decisions, execution and review.", "Choose an approach that fits your time and style.", "Learn through sessions, analysis and discussion.", "Build independent judgment and your own rules."]).map(item => <li key={item}>· {item}</li>)}</ul></section>
-      <section className="border-t pt-8 mb-10"><h2 className="text-2xl font-light mb-4">{zh ? "谁可能不适合" : "Who this may not suit"}</h2><p className="text-sm leading-8 text-muted-foreground">{zh ? "如果你期待短时间内快速翻身、追求短期暴富，或者只希望获得确定的买卖答案，这个社群可能不适合你。投资和交易都有风险，每位成员都需要结合自身情况独立决策。" : "This community may not suit those seeking quick riches or certain buy and sell answers. Investing and trading involve risk; make decisions based on your own circumstances."}</p></section>
-      <section className="border-t pt-8"><h2 className="text-2xl font-light mb-4">{zh ? "了解与加入" : "Learn more and join"}</h2><p className="text-sm leading-8 text-muted-foreground">{zh ? "如果你想了解两种模式的具体权益、费用与加入方式，可以发送邮件并留下你的微信联系方式。" : "For details on benefits, pricing and joining, send an email and include your WeChat contact."}</p><a href="mailto:pnlnotes@gmail.com" className="inline-block mt-4 text-sm underline underline-offset-4" style={{ color: "rgb(185 151 77)" }}>pnlnotes@gmail.com</a></section>
-    </PageShell>
+    <div lang={zh ? "zh-CN" : "en"} className="min-h-dvh bg-[#faf9f3] text-[#173e32] dark:bg-[#12231f] dark:text-[#f0eee3]">
+      <div className="mx-auto max-w-5xl px-5 text-sm leading-[1.85] sm:px-12 [&_h1]:[font-family:var(--song)] [&_h2]:[font-family:var(--song)] [&_h3]:[font-family:var(--song)]"
+        style={{ "--song": '"Noto Serif SC", "Songti SC", STSong, Georgia, serif' } as React.CSSProperties}>
+        <header className="flex min-h-16 items-center justify-between border-b border-current/20">
+          <Link href="/" aria-label={t("返回首页", "Home")} className="flex items-center gap-2 text-2xl tracking-tight hover:opacity-75" style={{ fontFamily: "Georgia, serif" }}>
+            <ArrowLeft size={15} />PnLNote
+          </Link>
+          <div className="flex items-center">
+            <span className="mr-2 text-[13px] tracking-wider">{t("社群介绍", "About")}</span>
+            <button className="grid size-11 place-items-center" onClick={toggleTheme} aria-label={t("切换明暗主题", "Toggle theme")}>
+              {theme === "dark" ? <Sun size={16}/> : <Moon size={16}/>}
+            </button>
+            <button className="size-11 text-xs" onClick={() => setLang(zh ? "en" : "zh")} aria-label={t("切换到英文", "切换到中文")}>
+              {zh ? "EN" : "中"}
+            </button>
+          </div>
+        </header>
+        <main>
+          <div className="flex flex-col justify-between gap-3 border-b border-current py-8 sm:flex-row sm:items-center sm:py-12">
+            <div>
+              <small className={caption}>PRIVATE INVESTMENT CLUB</small>
+              <h1 className="mt-1 text-[clamp(36px,5.4vw,60px)] font-semibold leading-snug tracking-[.045em]">
+                {t("温格私享", "Wenge Private")}<em className={`ml-[.3em] text-[.58em] font-medium tracking-normal ${accent}`} style={{ fontFamily: '"Cormorant Garamond", Georgia, serif' }}>VIP</em>
+              </h1>
+            </div>
+            <p className="text-base leading-[1.8] sm:mr-[3%] lg:text-xl" style={{ fontFamily: "var(--song)" }}>
+              {t("从知道到做到，", "Put knowledge into practice. ")}<br className="hidden sm:block"/>{t("建立自己的投资交易系统。", "Build your own trading system.")}
+            </p>
+          </div>
+          <section className={section}>
+            <div>
+              <small className={caption}>OUR APPROACH</small>
+              <h2 className={heading}>{t("两种模式，", "Two approaches, ")}<br className="hidden md:block"/>{t("一套投资交易体系", "one trading system")}</h2>
+            </div>
+            <div className="divide-y divide-current/20">
+              {approaches.map(item => (
+                <article key={item.name} className="grid items-baseline gap-2 py-5 first:pt-0 last:pb-0 sm:grid-cols-[27%_1fr] sm:gap-x-[3%]">
+                  <div className="flex flex-wrap items-baseline gap-x-3 sm:block">
+                    <h3 className="text-[clamp(21px,2.3vw,26px)] font-medium leading-normal tracking-wide">{item.name}</h3>
+                    <span className={`text-[13px] tracking-wider ${accent}`}>{item.focus}</span>
+                  </div>
+                  <div>
+                    <h4 className="mb-1 text-base font-medium leading-relaxed">{item.question}</h4>
+                    <p className={copy}>{item.body}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+          <section className={section}>
+            <div><small className={caption}>MEMBERSHIP</small><h2 className={heading}>{t("社群提供什么", "What we offer")}</h2></div>
+            <ol className="divide-y divide-current/20">
+              {offerings.map(([name, body], index) => (
+                <li key={name} className="grid grid-cols-[25px_1fr] items-baseline gap-x-2 gap-y-1 py-3 first:pt-0 last:pb-0 sm:grid-cols-[28px_22%_1fr]">
+                  <span aria-hidden="true" className={`text-base italic ${accent}`} style={{fontFamily:"Georgia, serif"}}>{String(index + 1).padStart(2, "0")}</span>
+                  <h3 className="text-[17px] font-semibold leading-relaxed">{name}</h3>
+                  <p className={`col-start-2 sm:col-start-3 ${copy}`}>{body}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+          <section className={section}>
+            <div><small className={caption}>BEFORE YOU JOIN</small><h2 className={heading}>{t("谁可能不适合", "Who this may not suit")}</h2></div>
+            <p className={`self-center ${copy}`}>{t("如果你期待短时间内快速翻身、追求短期暴富，或者只希望获得确定的买卖答案，这个社群可能不适合你。投资和交易都有风险，每位成员都需要结合自身情况独立决策。",
+              "This community may not suit you if you expect quick financial gains or simply want definitive buy and sell signals. Investing and trading involve risk. Each member must make independent decisions based on their circumstances.")}</p>
+          </section>
+          <section className="flex flex-wrap items-center justify-between gap-4 border-b border-current/20 py-7 sm:py-9">
+            <div>
+              <h2 className={heading}>{t("了解与加入", "Get in touch")}</h2>
+              <p className={copy}>{t("咨询会员权益、费用和加入方式，请在邮件中留下微信号。", "For benefits, pricing and how to join, include your WeChat ID in your email.")}</p>
+            </div>
+            <a href={`mailto:${email}`} className="inline-flex min-h-11 items-center gap-3 border-b border-[#b79966] text-xl lg:text-2xl" style={{fontFamily:"Georgia, serif"}}>
+              {email}<ArrowUpRight size={18} className={accent}/>
+            </a>
+          </section>
+        </main>
+        <footer className={`flex flex-wrap justify-between gap-2 pt-5 pr-16 pb-16 text-xs ${copy}`}>
+          <span>© PnLNote</span><span>{t("社群内容仅供学习与交流，不构成投资建议。", "For learning and discussion only. This is not investment advice.")}</span>
+        </footer>
+      </div>
+    </div>
   );
 }
