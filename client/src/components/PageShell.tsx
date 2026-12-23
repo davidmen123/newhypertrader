@@ -1,3 +1,4 @@
+import BrandLogo from "@/components/BrandLogo";
 import AccountMenu from "@/components/AccountMenu";
 import { type ReactNode } from "react";
 import { Link } from "wouter";
@@ -43,7 +44,7 @@ export default function PageShell({
               }}
             >
               <ArrowLeft size={13} />
-              <span>PnLNote.com&nbsp;&nbsp;/&nbsp;&nbsp;{lang === "zh" ? "返回实盘看板" : "Back to Dashboard"}</span>
+              <BrandLogo className="w-[108px] h-[20px]" /><span className="hidden sm:inline">/ {lang === "zh" ? "返回实盘看板" : "Back to Dashboard"}</span>
             </Link>
 
             {accountMenu}

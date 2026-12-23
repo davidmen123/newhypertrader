@@ -1,3 +1,4 @@
+import BrandLogo from "@/components/BrandLogo";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { Link } from "wouter";
 import { useLang } from "@/contexts/LangContext";
@@ -49,7 +50,7 @@ export default function About() {
         style={{ "--song": '"Noto Serif SC", "Songti SC", STSong, Georgia, serif' } as React.CSSProperties}>
         <header className="flex min-h-16 items-center justify-between border-b border-current/20">
           <Link href="/" aria-label={t("返回首页", "Home")} className="flex items-center gap-2 text-2xl tracking-tight hover:opacity-75" style={{ fontFamily: "Georgia, serif" }}>
-            <ArrowLeft size={15} />PnLNote
+            <ArrowLeft size={15} /><BrandLogo />
           </Link>
           <div className="flex items-center">
             <span className="mr-2 text-[13px] tracking-wider">{t("社群介绍", "About")}</span>

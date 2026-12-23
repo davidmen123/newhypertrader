@@ -1,3 +1,4 @@
+import BrandLogo from "@/components/BrandLogo";
 import { deferVisit } from "@/lib/defer-visit";
 import AccountMenu from "@/components/AccountMenu";
 import { lazy, Suspense, useState, useEffect, useLayoutEffect, useRef } from "react";
@@ -171,7 +172,7 @@ export default function Home() {
                   paddingTop: "0.2rem",
                 }}
               >
-                <span>PnLNote</span>
+                <BrandLogo />
                 <span className="hidden sm:inline" style={{ fontFamily: "DM Mono, monospace", fontSize: "0.62rem", letterSpacing: "0.14em" }}> / LIVE ACCOUNT</span>
                 <span
                   className="pulse-dot"

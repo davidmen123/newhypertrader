@@ -1,3 +1,4 @@
+import BrandLogo from "@/components/BrandLogo";
 import { createContext, useEffect, useState, type ReactNode } from "react";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
@@ -72,7 +73,7 @@ export default function ClubEntry({ children }: { children: ReactNode }) {
   return (
     <main className={`relative isolate flex min-h-dvh flex-col overflow-hidden px-[5.6%] ${dark ? "bg-background text-[#eeeade]" : "bg-[#f7f5ee] text-[#173b31]"}`}>
       <header className="flex h-16 items-center justify-between border-b border-current/15 md:h-20">
-        <span className="text-[23px] tracking-tight md:text-[25px]" style={{fontFamily:"Georgia,serif"}}>PnLNote</span>
+        <BrandLogo />
         <nav className="text-xs">
           <Link href="/about" className="flex items-center gap-1 py-3 hover:underline">
             {zh ? "关于社群" : "About"} <ArrowUpRight size={14}/>
