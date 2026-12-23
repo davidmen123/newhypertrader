@@ -191,7 +191,7 @@ export default function Home() {
                 <nav aria-label={lang === "zh" ? "主导航" : "Main navigation"} className="flex flex-wrap items-center gap-3 sm:gap-6 text-sm">
                   <Link href="/" aria-current="page" className="py-2 border-b-2 border-primary">{lang === "zh" ? "实盘看板" : "Dashboard"}</Link>
                   <Link href="/courses" className="py-2 text-muted-foreground hover:text-foreground transition-colors">{lang === "zh" ? "课程中心" : "Courses"}</Link>
-                  <Link href="/about" className="py-2 text-muted-foreground hover:text-foreground transition-colors">{lang === "zh" ? "社群介绍" : "Community"}</Link>
+                  <Link href="/about" className="py-2 text-muted-foreground hover:text-foreground transition-colors">{lang === "zh" ? "关于社群" : "Community"}</Link>
                 </nav>
                 <AccountMenu />
               </div>
