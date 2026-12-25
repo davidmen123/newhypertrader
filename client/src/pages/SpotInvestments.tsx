@@ -28,7 +28,7 @@ export default function SpotInvestments() {
         </header>
         <div className="border-b border-primary/50 pb-6 pt-10 sm:pt-12">
           <span className="text-[11px] tracking-[0.16em] text-[#8a652d] dark:text-[#daba80]">SPOT INVESTMENT</span>
-          <h1 className="mt-2 font-serif text-3xl tracking-wide sm:text-4xl">{zh ? "现货投资实录" : "Spot investment journal"}</h1>
+          <h1 className="mt-2 text-3xl tracking-wide sm:text-4xl" style={{ fontFamily: '"Noto Serif SC", "Source Han Serif SC", "Songti SC", serif' }}>{zh ? "现货投资实录" : "Spot investment journal"}</h1>
         </div>
         <section className="mt-9" aria-labelledby="spot-holdings">
           <h2 id="spot-holdings" className="font-serif text-2xl">{zh ? "当前持仓" : "Current holdings"}</h2>
