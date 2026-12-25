@@ -68,7 +68,7 @@ export default function About() {
             <div>
               <small className={caption}>PRIVATE INVESTMENT CLUB</small>
               <h1 className="mt-1 text-[clamp(36px,5.4vw,60px)] font-semibold leading-snug tracking-[.045em]">
-                {t("温格私享", "Wenge Private")}<em className={`ml-[.3em] text-[.58em] font-medium tracking-normal ${accent}`} style={{ fontFamily: '"Cormorant Garamond", Georgia, serif' }}>VIP</em>
+                {t("「温格私享", "Wenge Private")}<em className={`ml-[.3em] text-[.58em] font-medium tracking-normal ${accent}`} style={{ fontFamily: '"Cormorant Garamond", Georgia, serif' }}>VIP</em>{zh && "」"}
               </h1>
             </div>
             <p className="text-base leading-[1.8] sm:mr-[3%] lg:text-xl" style={{ fontFamily: "var(--song)" }}>
@@ -78,8 +78,8 @@ export default function About() {
           <section className={section}>
             <div><small className={caption}>OUR COMMUNITY</small><h2 className={heading}>{t("我们的社群", "Our community")}</h2></div>
             <div className={`space-y-3 ${copy}`}>
-              <p>{t("温格私享是一个以市场周期和价格机会为核心的多资产投资社群。", "Wenge Private is a multi-asset investment community focused on market cycles and opportunities in price.")}</p>
-              <p>{t("我们关注美股、A 股、加密现货和加密衍生品，在不同市场环境中寻找与自身能力、风险承受能力相匹配的投资和交易机会。", "We follow US and mainland Chinese equities, crypto spot markets and crypto derivatives, seeking opportunities suited to our abilities and risk tolerance across different market conditions.")}</p>
+              <p>{t("「温格私享VIP」是一个以市场周期和价格机会为核心的多资产投资社群。", "Wenge Private VIP is a multi-asset investment community focused on market cycles and opportunities in price.")}</p>
+              <p>{t("我们关注美股、加密货币、A 股和加密衍生品，在不同市场环境中寻找与自身能力、风险承受能力相匹配的投资和交易机会。", "We follow US equities, cryptocurrencies, mainland Chinese equities and crypto derivatives, seeking opportunities suited to our abilities and risk tolerance across different market conditions.")}</p>
               <p className="font-medium text-foreground">{t("现货投资是主要参与方式，衍生品是补充性的交易工具。", "Spot investing is our primary approach, with derivatives used as a supplementary trading tool.")}</p>
             </div>
           </section>
