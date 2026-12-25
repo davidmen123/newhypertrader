@@ -49,7 +49,6 @@ export default function CourseAdmin() {
       )}
       {state === "admin" && (
         <>
-          <Link href="/spot-investments/admin" className="mb-6 inline-flex min-h-11 items-center rounded-md border px-4 text-sm hover:bg-muted">现货投资管理 →</Link>
           <CourseManager />
           <MemberAdmin />
         </>
