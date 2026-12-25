@@ -9,7 +9,7 @@ export default function TradingRecordsMenu({ current }: { current: "contract" | 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="flex min-h-10 items-center gap-1 border-b-2 border-primary outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        {zh ? "交易实录" : "Trading records"}<ChevronDown size={14} />
+        {zh ? "投资实录" : "Investment journal"}<ChevronDown size={14} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-44">
         <DropdownMenuItem asChild>
