@@ -20,16 +20,22 @@ export default function About() {
       name: t("农民模式", "Farmer Mode"),
       focus: t("中长期投资", "Long-term investing"),
       question: t("什么时候值得长期持有？", "When is an asset worth holding?"),
-      body: t("以美股和加密资产为例，结合市场周期、估值和价格走势，讨论何时布局、持有或退出。",
-        "Using US stocks and crypto assets as examples, we look at market cycles, valuations and price trends to discuss when to enter, hold or exit."),
+      body: t("关注资产价值、市场周期和价格位置，在合适的阶段逐步布局，并随着基本面和市场环境的变化管理持仓。",
+        "We consider asset value, market cycles and price levels, build positions over time when appropriate, and manage them as fundamentals and market conditions change."),
     },
     {
       name: t("猎人模式", "Hunter Mode"),
       focus: t("主动交易", "Active trading"),
       question: t("机会出现时，如何按计划行动？", "How do you follow your plan when an opportunity appears?"),
-      body: t("跟踪一笔真实交易，看温格如何筛选机会、确定仓位、设置止损，再对照计划复盘。",
-        "Follow a real trade as Wenge screens opportunities, sizes a position, sets a stop and reviews the outcome against the original plan."),
+      body: t("围绕价格结构和趋势寻找交易机会，提前制定进场、仓位和退出计划，并在交易后复盘。",
+        "We look for opportunities in price structure and trends, plan entries, position sizes and exits in advance, and review trades afterward."),
     },
+  ];
+  const principles = [
+    [t("寻找机会", "Find opportunities"), t("当价格低估或出现重要机会时，结合市场环境寻找合适的买入时机。", "When prices appear undervalued or notable opportunities arise, we consider the market environment and look for an appropriate entry.")],
+    [t("管理仓位", "Manage positions"), t("市场上涨过程中，根据价格结构和趋势变化管理持仓。", "As markets rise, we manage positions in response to changes in price structure and trends.")],
+    [t("动态调整", "Adapt to change"), t("当价格明显偏高、市场结构发生变化或原有逻辑不再成立时，重新评估持仓。", "When prices appear elevated, market structure changes, or the original thesis no longer holds, we reassess our positions.")],
+    [t("控制风险", "Control risk"), t("结合自身情况控制仓位和风险，不拘泥于单一工具或固定持仓周期。", "We size positions and manage risk according to our circumstances, without being tied to one instrument or holding period.")],
   ];
   const offerings = [
     [t("实盘教学", "Live account"), t("在看板查看持仓、成交和资金曲线，在群里了解每次调整的理由。",
@@ -69,6 +75,28 @@ export default function About() {
               {t("从知道到做到，", "Put knowledge into practice. ")}<br className="hidden sm:block"/>{t("建立自己的投资交易系统。", "Build your own trading system.")}
             </p>
           </div>
+          <section className={section}>
+            <div><small className={caption}>OUR COMMUNITY</small><h2 className={heading}>{t("我们的社群", "Our community")}</h2></div>
+            <div className={`space-y-3 ${copy}`}>
+              <p>{t("温格私享是一个以市场周期和价格机会为核心的多资产投资社群。", "Wenge Private is a multi-asset investment community focused on market cycles and opportunities in price.")}</p>
+              <p>{t("我们关注美股、A 股、加密现货和加密衍生品，在不同市场环境中寻找与自身能力、风险承受能力相匹配的投资和交易机会。", "We follow US and mainland Chinese equities, crypto spot markets and crypto derivatives, seeking opportunities suited to our abilities and risk tolerance across different market conditions.")}</p>
+              <p className="font-medium text-foreground">{t("现货投资是主要参与方式，衍生品是补充性的交易工具。", "Spot investing is our primary approach, with derivatives used as a supplementary trading tool.")}</p>
+            </div>
+          </section>
+          <section className={section}>
+            <div><small className={caption}>INVESTMENT PHILOSOPHY</small><h2 className={heading}>{t("我们的投资理念", "Our investment philosophy")}</h2></div>
+            <div>
+              <p className={copy}>{t("围绕市场价格与价值的周期性变化，我们寻找不同资产在不同阶段的投资机会，也重视持仓过程中的风险管理。", "We seek opportunities across assets as prices and values move through cycles, while managing risk throughout the life of each position.")}</p>
+              <dl className="mt-5 divide-y divide-current/20">
+                {principles.map(([name, body]) => (
+                  <div key={name} className="grid gap-1 py-3 sm:grid-cols-[22%_1fr] sm:gap-x-4">
+                    <dt className="font-medium">{name}</dt><dd className={copy}>{body}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className={`mt-5 font-medium ${accent}`}>{t("寻找机会、管理仓位、动态调整、控制风险。", "Find opportunities. Manage positions. Adapt to change. Control risk.")}</p>
+            </div>
+          </section>
           <section className={section}>
             <div>
               <small className={caption}>OUR APPROACH</small>
