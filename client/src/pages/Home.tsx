@@ -281,8 +281,8 @@ export default function Home() {
                 }}
               >
                 {(lang === "zh"
-                  ? ["会员专享实盘教学账户", "每一笔交易实时可查", "交易逻辑在社群内呈现"]
-                  : ["Members-only live teaching account", "Every trade visible in real time", "Trade reasoning shared in the community"]
+                  ? ["会员专享实盘教学账户", "每一笔交易实时可查"]
+                  : ["Members-only live teaching account", "Every trade visible in real time"]
                 ).map((line) => (
                   <div
                     key={line}

@@ -1,3 +1,4 @@
+import { showPositionByValue } from "@/lib/positionVisibility";
 import { trpc } from "@/lib/trpc";
 import { useLang } from "@/contexts/LangContext";
 import { RefreshCw, Info } from "lucide-react";
@@ -200,11 +201,13 @@ export default function PositionsTable({ accountId, sharedOverview = false }: { 
   );
   const accountEquity = num(accountOverview?.totalEquityUsdc);
 
-  const positions = ((data ?? []) as HyperliquidPosition[])
-    .filter((p) => Math.abs(num(p.total)) > 0)
+  const allPositions = ((data ?? []) as HyperliquidPosition[])
+    .filter((p) => Math.abs(num(p.total)) > 0);
+  const positions = allPositions
+    .filter(showPositionByValue)
     .sort((a, b) => Math.abs(num(b.positionValue)) - Math.abs(num(a.positionValue)));
-  const totalUnrealized = positions.reduce((sum, p) => sum + num(p.unrealisedPnl), 0);
-  const totalFundingFee = positions.reduce((sum, p) => sum + num(p.fundingFee), 0);
+  const totalUnrealized = allPositions.reduce((sum, p) => sum + num(p.unrealisedPnl), 0);
+  const totalFundingFee = allPositions.reduce((sum, p) => sum + num(p.fundingFee), 0);
 
   return (
     <div className="glass-card px-4 sm:px-8 py-5 sm:py-7 fade-in">
