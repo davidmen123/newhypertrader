@@ -126,7 +126,7 @@ export default function MemberLogin({
         {dashboard && <span aria-hidden="true" className="text-xl">⟶</span>}
       </Button>
       {dashboard && !sent && (
-        <p className="text-xs opacity-75">{english ? "For authorized members only" : "仅限已授权会员访问"}</p>
+        <p className="text-xs opacity-75">{english ? "For authorized members only. Please contact the administrator for access." : "仅限已授权会员访问，请联系管理员获取登录权限"}</p>
       )}
       {sent && (
         <div className="flex justify-between text-xs">
