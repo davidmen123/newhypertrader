@@ -17,6 +17,7 @@ const SpotInvestments = lazy(() => import("./pages/SpotInvestments"));
 const Deribit = lazy(() => import("./pages/Deribit"));
 const Analytics = lazy(() => import("./pages/Analytics"));
 const Faq = lazy(() => import("./pages/Faq"));
+const CommunityAdmin = lazy(() => import("./pages/CommunityAdmin"));
 const About = lazy(() => import("./pages/About"));
 const FeedbackWidget = lazy(() => import("./components/FeedbackWidget"));
 const AskWengerDialog = lazy(() => import("./components/AskWengerDialog"));
@@ -53,7 +54,9 @@ function Router() {
       <Route path={"/courses"} component={Courses} />
       <Route path={"/courses/admin"} component={CourseAdmin} />
       <Route path={"/faq"} component={Faq} />
-      <Route path={"/about"} component={About} />
+      <Route path="/about/admin"><ClubEntry><CommunityAdmin /></ClubEntry></Route>
+      <Route path="/about/preview"><ClubEntry><About preview /></ClubEntry></Route>
+      <Route path="/about"><About /></Route>
       <Route path={"/analytics"} component={Analytics} />
       <Route path={"/sidebar-demo"} component={SidebarDemo} />
       <Route path={"/404"} component={NotFound} />

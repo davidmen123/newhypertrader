@@ -1,3 +1,6 @@
+import { useEffect, useState } from "react";
+import { memberClient } from "@/components/courses/MemberLogin";
+import { type CommunityContent, contactEmailKey } from "@shared/communityContent";
 import BrandLogo from "@/components/BrandLogo";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { Link } from "wouter";
@@ -9,12 +12,23 @@ const heading = "mt-1 text-[clamp(20px,2.6vw,28px)] font-medium leading-relaxed"
 const accent = "text-[#8a652d] dark:text-[#daba80]";
 const caption = "font-mono text-[11px] tracking-[.16em] " + accent;
 const copy = "text-[#4b5852] dark:text-[#c3cec7]";
-const email = "pnlnotes@gmail.com";
+const defaultEmail = "pnlnotes@gmail.com";
 
-export default function About() {
+export default function About({ preview = false }: { preview?: boolean }) {
   const { lang } = useLang();
   const zh = lang === "zh";
-  const t = (cn: string, en: string) => zh ? cn : en;
+  const [content, setContent] = useState<CommunityContent>({});
+  const [admin, setAdmin] = useState(false);
+  const [previewError, setPreviewError] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const request = preview ? memberClient.communityContent.admin.query().then(row => row.draft) : memberClient.communityContent.published.query();
+    request.then(value => { if (active) setContent(value); }).catch(() => { if (active && preview) setPreviewError(true); });
+    memberClient.courses.members.status.query().then(value => { if (active) setAdmin(value.member?.role === "admin"); }).catch(() => {});
+    return () => { active = false; };
+  }, [preview]);
+  const t = (cn: string, en: string) => (zh ? content[cn]?.zh : content[cn]?.en) ?? (zh ? cn : en);
+  const email = content[contactEmailKey]?.zh || defaultEmail;
   const approaches = [
     {
       name: t("农民模式", "Farmer Mode"),
@@ -64,11 +78,15 @@ export default function About() {
           </div>
         </header>
         <main>
+          {preview && <p className="mt-5 text-sm">{previewError ? "无法加载草稿，请确认管理员权限。" : "草稿预览，会员不会看到此版本。"} <Link href="/about/admin" className="underline">返回编辑</Link></p>}
+          {admin && !preview && <div className="mt-5 flex justify-end"><Link href="/about/admin" className="rounded-md border px-4 py-2 text-sm hover:bg-muted">编辑社群介绍 →</Link></div>}
           <div className="flex flex-col justify-between gap-3 border-b border-current py-8 sm:flex-row sm:items-center sm:py-12">
             <div>
               <small className={caption}>PRIVATE INVESTMENT CLUB</small>
               <h1 className="mt-1 text-[clamp(36px,5.4vw,60px)] font-semibold leading-snug tracking-[.045em]">
-                {t("「温格私享", "Wenge Private")}<em className={`ml-[.3em] text-[.58em] font-medium tracking-normal ${accent}`} style={{ fontFamily: '"Cormorant Garamond", Georgia, serif' }}>VIP</em>{zh && "」"}
+                {(zh ? content["「温格私享VIP」"]?.zh : content["「温格私享VIP」"]?.en) !== undefined
+                  ? t("「温格私享VIP」", "Wenge Private VIP")
+                  : <>{zh ? "「温格私享" : "Wenge Private"}<em className={`ml-[.3em] text-[.58em] font-medium tracking-normal ${accent}`} style={{ fontFamily: '"Cormorant Garamond", Georgia, serif' }}>VIP</em>{zh && "」"}</>}
               </h1>
             </div>
             <p className="text-base leading-[1.8] sm:mr-[3%] lg:text-xl" style={{ fontFamily: "var(--song)" }}>

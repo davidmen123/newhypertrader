@@ -1,3 +1,4 @@
+import { communityContentRouter } from "./routers/community-content.js";
 import { z } from "zod";
 import { spotJournalRouter } from "./routers/spot-journal.js";
 import { coursesRouter } from "./routers/courses.js";
@@ -54,6 +55,7 @@ export const appRouter = router({
   system: systemRouter,
   courses: coursesRouter,
   spotJournal: spotJournalRouter,
+  communityContent: communityContentRouter,
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
     // Lets the back office check a key before it starts rendering. Succeeding is
