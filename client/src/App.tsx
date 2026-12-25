@@ -12,6 +12,7 @@ import { deferVisit } from "@/lib/defer-visit";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { LangProvider, useLang } from "./contexts/LangContext";
 const Home = lazy(() => import("./pages/Home"));
+const SpotInvestments = lazy(() => import("./pages/SpotInvestments"));
 const Deribit = lazy(() => import("./pages/Deribit"));
 const Analytics = lazy(() => import("./pages/Analytics"));
 const Faq = lazy(() => import("./pages/Faq"));
@@ -44,6 +45,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/"><ClubEntry><Home /></ClubEntry></Route>
+      <Route path="/spot-investments"><ClubEntry><SpotInvestments /></ClubEntry></Route>
       <Route path="/account"><ClubEntry><PersonalCenter /></ClubEntry></Route>
       <Route path="/deribit"><ClubEntry><Deribit /></ClubEntry></Route>
       <Route path={"/courses"} component={Courses} />
