@@ -14,6 +14,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    "version": "2.2.0",
+    "date": "2026-12-25",
+    "zh": "新增现货投资实录页面",
+    "en": "Added the spot investment journal page"
+  },
+  {
     "version": "2.1.0",
     "date": "2026-12-22",
     "zh": "主题切换和退出统一放入账户菜单",

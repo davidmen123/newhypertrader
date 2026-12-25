@@ -238,6 +238,12 @@ function build() {
         zh: "主题切换和退出统一放入账户菜单",
         en: "Moved theme switching and sign-out into the account menu",
       },
+      {
+        version: "2.2.0",
+        date: "2026-12-25",
+        zh: "新增现货投资实录页面",
+        en: "Added the spot investment journal page",
+      },
     ].reverse();
   }
 
