@@ -263,10 +263,10 @@ export default function Home() {
               >
                 <span
                   style={{
-                    fontFamily: '"Bodoni 72", Didot, "Cormorant Garamond", Georgia, serif',
-                    fontSize: "clamp(1.08rem, 1.45vw, 1.28rem)",
-                    fontWeight: 400,
-                    letterSpacing: "0.015em",
+                    fontFamily: '"Cormorant Garamond", Georgia, serif',
+                    fontSize: "clamp(1.12rem, 1.5vw, 1.32rem)",
+                    fontWeight: 500,
+                    letterSpacing: "0.035em",
                     color: heroAccentColor,
                   }}
                 >
@@ -281,8 +281,8 @@ export default function Home() {
                 }}
               >
                 {(lang === "zh"
-                  ? ["会员专享实盘教学账户", "每一笔交易实时可查"]
-                  : ["Members-only live teaching account", "Every trade visible in real time"]
+                  ? ["会员专享实盘教学账户"]
+                  : ["Members-only live teaching account"]
                 ).map((line) => (
                   <div
                     key={line}
