@@ -100,22 +100,22 @@ function cleanXml(value: string): string {
 
 async function fetchEarnings(symbol: string): Promise<EarningsItem | null> {
   const today = utc8DateString();
-  for (let offset = 0; offset < 7; offset += 1) {
+  const results = await Promise.all(Array.from({ length: 7 }, async (_, offset): Promise<EarningsItem | null> => {
     const date = addDays(today, offset);
     try {
       const text = await fetchText(`https://api.nasdaq.com/api/calendar/earnings?date=${date}`, { Accept: "application/json, text/plain, */*", Referer: "https://www.nasdaq.com/market-activity/earnings" });
       const rows = JSON.parse(text)?.data?.rows;
-      if (!Array.isArray(rows)) continue;
+      if (!Array.isArray(rows)) return null;
       const row = rows.find((item: any) => String(item?.symbol ?? "").trim().toUpperCase() === symbol);
-      if (!row) continue;
+      if (!row) return null;
       const time = String(row?.time ?? "").trim().toLowerCase();
       const timeOfDay = time.includes("after") || time.includes("close") ? "after-close" : time.includes("before") || time.includes("open") ? "before-open" : null;
       return { symbol, name: String(row?.name ?? symbol).trim() || symbol, reportDate: date, timeOfDay, timeOfDayUtc8: timeOfDay === "after-close" ? "盘后" : timeOfDay === "before-open" ? "盘前" : null };
     } catch {
-      // Continue with the next date; one upstream failure should not abort the monitor.
+      return null;
     }
-  }
-  return null;
+  }));
+  return results.find((item) => item !== null) ?? null;
 }
 
 async function summarizeNews(items: Array<Omit<NewsItem, "summaryZh">>): Promise<NewsItem[]> {

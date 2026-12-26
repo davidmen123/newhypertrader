@@ -796,9 +796,9 @@ function AccountPnlManager() {
 }
 
 function PersonalAssistant() {
-  const { data: rawItems, isLoading } = trpc.assistant.list.useQuery();
+  const { data: rawItems, isLoading, isError: listError, refetch: retryList } = trpc.assistant.list.useQuery(undefined, { retry: false });
   const items = (rawItems ?? []) as Array<{ id: number; symbol: string; companyName: string | null; exchange: string | null; assetType: string | null; priority: string; technicalState: string | null; observationPeriods: string | null; keyCondition: string | null; note: string | null }>;
-  const { data: monitorItems = [], isFetching: isMonitoring } = trpc.assistant.monitor.useQuery(undefined, { staleTime: 5 * 60 * 1000, refetchOnWindowFocus: false, refetchOnReconnect: false });
+  const { data: monitorItems = [], isFetching: isMonitoring, isError: monitorError, refetch: retryMonitor } = trpc.assistant.monitor.useQuery(undefined, { staleTime: 5 * 60 * 1000, refetchOnWindowFocus: false, refetchOnReconnect: false, retry: false });
   const addMutation = trpc.assistant.add.useMutation();
   const removeMutation = trpc.assistant.remove.useMutation();
   const refreshMutation = trpc.assistant.refresh.useMutation();
@@ -900,12 +900,15 @@ function PersonalAssistant() {
         </div>
       </Panel>
 
-      <Panel title="关注清单" sub={`${items.length} 个标的 · ${isMonitoring ? "更新中" : "已更新"}`}>
+      <Panel title="关注清单" sub={`${listError ? "清单加载失败" : isLoading ? "清单加载中" : `${items.length} 个标的`} · ${isMonitoring ? "更新中" : monitorError ? "监控更新失败" : "已更新"}`}>
         <div className="mb-4 flex items-center justify-end gap-2">
           <span className="text-xs text-muted-foreground">新闻每日自动刷新</span>
           <button type="button" onClick={async () => { setRefreshFeedback(true); window.setTimeout(() => setRefreshFeedback(false), 700); const refreshed = await refreshMutation.mutateAsync(); utils.assistant.monitor.setData(undefined, refreshed); }} disabled={refreshMutation.isPending} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs transition-transform disabled:opacity-50 ${refreshMutation.isPending || refreshFeedback ? "animate-pulse scale-[0.96]" : ""}`} style={{ border: "1px solid var(--panel-border)", color: "var(--muted-foreground)" }}><RefreshCw size={13} className={refreshMutation.isPending || refreshFeedback ? "animate-spin" : ""} />{refreshMutation.isPending ? "更新中…" : "刷新监控"}</button>
         </div>
-        {isLoading ? (
+        {monitorError && <div className="mb-4 text-sm text-destructive">监控数据加载失败。<button type="button" className="ml-2 underline" onClick={() => void retryMonitor()}>重试</button></div>}
+        {listError ? (
+          <div className="py-10 text-center text-sm text-destructive">关注清单加载失败。<button type="button" className="ml-2 underline" onClick={() => void retryList()}>重试</button></div>
+        ) : isLoading ? (
           <div className="py-10 text-center text-sm text-muted-foreground/60">加载关注清单中…</div>
         ) : items.length === 0 ? (
           <div className="py-10 text-center text-sm text-muted-foreground/60">暂无关注标的，请先添加一个。</div>

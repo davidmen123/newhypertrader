@@ -2,7 +2,7 @@ import { adminKeyHeaders } from "@/lib/adminKey";
 import { trpc } from "@/lib/trpc";
 import { UNAUTHED_ERR_MSG } from '@shared/const';
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { httpBatchLink, TRPCClientError } from "@trpc/client";
+import { httpBatchLink, httpLink, splitLink, TRPCClientError } from "@trpc/client";
 import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import App from "./App";
@@ -38,20 +38,26 @@ queryClient.getMutationCache().subscribe(event => {
   }
 });
 
-const trpcClient = trpc.createClient({
-  links: [
-    httpBatchLink({
+const linkOptions = {
       url: "/api/trpc",
       transformer: superjson,
       // Read on every request rather than captured once, so signing in or out
       // takes effect without a reload.
       headers: () => adminKeyHeaders(),
-      fetch(input, init) {
+      fetch(input: RequestInfo | URL, init?: RequestInit) {
         return globalThis.fetch(input, {
           ...(init ?? {}),
           credentials: "include",
         });
       },
+    };
+
+const trpcClient = trpc.createClient({
+  links: [
+    splitLink({
+      condition: op => op.path === "assistant.monitor",
+      true: httpLink(linkOptions),
+      false: httpBatchLink(linkOptions),
     }),
   ],
 });
