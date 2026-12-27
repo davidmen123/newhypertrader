@@ -722,7 +722,7 @@ function AccountPnlManager() {
     }
   });
 
-  const list = [...(accounts ?? []), { id: "okx:main", label: "欧易账户", address: null }, { id: "polymarket:bootcamptrader", label: "Polymarket", address: null }, { id: "placeholder:vix", label: "VIX产品交易", address: null }, { id: "placeholder:options-arbitrage", label: "期权套利交易", address: null }];
+  const list = [...(accounts ?? []), { id: "okx:main", label: "欧易账户", address: null }, { id: "polymarket:bootcamptrader", label: "Polymarket", address: null }, { id: "placeholder:vix", label: "VIX产品交易", address: null }, { id: "placeholder:options-arbitrage", label: "期权套利交易", address: null }, { id: "placeholder:stock-lp", label: "股票LP", address: null }];
   // Fall back to the first account whenever the remembered id is gone from the
   // config, so a removed address can't leave the page reading nothing.
   const activeId = list.some((account) => account.id === storedId) ? storedId! : list[0]?.id;
@@ -780,7 +780,7 @@ function AccountPnlManager() {
       {/* Keyed on the account so a switch remounts instead of showing the
           previous account's numbers while the new ones load. */}
       <div key={activeId} className="space-y-5">
-        {activeId === "placeholder:vix" || activeId === "placeholder:options-arbitrage" ? (
+        {activeId === "placeholder:vix" || activeId === "placeholder:options-arbitrage" || activeId === "placeholder:stock-lp" ? (
           <>
             <Panel title={list.find(account => account.id === activeId)?.label ?? "账户"} sub="账户尚未接入 · 以下为预留展示">
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
