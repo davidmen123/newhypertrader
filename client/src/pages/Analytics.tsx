@@ -722,7 +722,7 @@ function AccountPnlManager() {
     }
   });
 
-  const list = [...(accounts ?? []), { id: "okx:main", label: "欧易账户", address: null }, { id: "polymarket:bootcamptrader", label: "Polymarket", address: null }];
+  const list = [...(accounts ?? []), { id: "okx:main", label: "欧易账户", address: null }, { id: "polymarket:bootcamptrader", label: "Polymarket", address: null }, { id: "placeholder:vix", label: "VIX产品交易", address: null }, { id: "placeholder:options-arbitrage", label: "期权套利交易", address: null }];
   // Fall back to the first account whenever the remembered id is gone from the
   // config, so a removed address can't leave the page reading nothing.
   const activeId = list.some((account) => account.id === storedId) ? storedId! : list[0]?.id;
@@ -780,7 +780,26 @@ function AccountPnlManager() {
       {/* Keyed on the account so a switch remounts instead of showing the
           previous account's numbers while the new ones load. */}
       <div key={activeId} className="space-y-5">
-        {activeId === "polymarket:bootcamptrader" ? <PolymarketEquity /> : activeId === "okx:main" ? <OkxDashboard /> : <>
+        {activeId === "placeholder:vix" || activeId === "placeholder:options-arbitrage" ? (
+          <>
+            <Panel title={list.find(account => account.id === activeId)?.label ?? "账户"} sub="账户尚未接入 · 以下为预留展示">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {["账户净值", "累计盈亏", "收益率", "当前持仓"].map(label => (
+                  <div key={label} className="rounded-lg border border-border bg-muted/30 px-4 py-4">
+                    <div className="text-xs text-muted-foreground">{label}</div>
+                    <div className="mt-2 text-lg text-muted-foreground">—</div>
+                  </div>
+                ))}
+              </div>
+            </Panel>
+            <Panel title="资金表现" sub="净值与收益走势">
+              <p className="py-10 text-center text-sm text-muted-foreground">接入账户后显示数据</p>
+            </Panel>
+            <Panel title="持仓与交易记录">
+              <p className="py-10 text-center text-sm text-muted-foreground">暂无记录</p>
+            </Panel>
+          </>
+        ) : activeId === "polymarket:bootcamptrader" ? <PolymarketEquity /> : activeId === "okx:main" ? <OkxDashboard /> : <>
         <AccountOverview accountId={activeId} />
         <CapitalFlows accountId={activeId} />
         <AccountRating accountId={activeId} />
