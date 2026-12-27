@@ -445,22 +445,17 @@ export default function PolymarketEquity() {
                     {row.month}
                     {row.current ? "（本月）" : ""}
                   </div>
-                  <div className="mt-3">
-                    <div className="text-xs text-muted-foreground">收益率</div>
-                    <div className="num-display mt-1 text-xl">
-                      {row.percent === null
-                        ? "数据不足"
-                        : `${row.percent > 0 ? "+" : ""}${row.percent.toFixed(2)}%`}
-                    </div>
+                  <div className="num-display mt-2 text-xl">
+                    {row.percent === null
+                      ? "数据不足"
+                      : `${row.percent > 0 ? "+" : ""}${row.percent.toFixed(2)}%`}
                   </div>
-                  <div className="mt-3">
-                    <div className="text-xs text-muted-foreground">收益</div>
-                    <div className="num-display mt-1 text-sm">
-                      {row.profit === null
-                        ? "数据不足"
-                        : `${row.profit > 0 ? "+" : ""}${money(row.profit)} USD`}
+                  {mode === "equity" && row.profit !== null && (
+                    <div className="text-xs text-muted-foreground mt-1">
+                      {row.profit > 0 ? "+" : ""}
+                      {money(row.profit)} USD
                     </div>
-                  </div>
+                  )}
                 </div>
               ))}
             </div>
