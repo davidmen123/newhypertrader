@@ -16,7 +16,7 @@ export default function Changelog() {
           className="text-muted-foreground hover:text-foreground transition-colors"
           style={{
             fontFamily: "DM Mono, monospace",
-            fontSize: "0.6rem",
+            fontSize: "0.75rem",
             letterSpacing: "0.06em",
             background: "none",
             border: "none",

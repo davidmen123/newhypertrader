@@ -1,3 +1,4 @@
+import Changelog from "@/components/Changelog";
 import BrandLogo from "@/components/BrandLogo";
 import AccountMenu from "@/components/AccountMenu";
 import { type ReactNode } from "react";
@@ -93,6 +94,7 @@ export default function PageShell({
           >
             <span>公众号：温格笔记</span>
             <span>X：@mindwingsD</span>
+            <Changelog />
           </div>
           <div
             className="text-center pb-1"

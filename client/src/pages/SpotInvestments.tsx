@@ -1,3 +1,4 @@
+import Changelog from "@/components/Changelog";
 import { ChevronDown } from "lucide-react";
 import SpotJournalImage from "@/components/SpotJournalImage";
 import { useEffect, useState } from "react";
@@ -122,7 +123,8 @@ export default function SpotInvestments() {
         </section>}
         </>}
         <footer className="border-t pt-5 text-xs leading-relaxed text-muted-foreground">
-          {zh ? "本站内容仅供学习与交流，不构成投资建议。投资有风险，请独立判断。" : "Content is for learning and discussion only and is not investment advice."}
+          <p>{zh ? "本站内容仅供学习与交流，不构成投资建议。投资有风险，请独立判断。" : "Content is for learning and discussion only and is not investment advice."}</p>
+          <div className="mt-4"><Changelog /></div>
         </footer>
       </div>
     </main>

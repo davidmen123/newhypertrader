@@ -1,3 +1,4 @@
+import Changelog from "@/components/Changelog";
 import { useEffect, useState } from "react";
 import { memberClient } from "@/components/courses/MemberLogin";
 import { type CommunityContent, contactEmailKey } from "@shared/communityContent";
@@ -163,7 +164,7 @@ export default function About({ preview = false }: { preview?: boolean }) {
           </section>
         </main>
         <footer className={`flex flex-wrap justify-between gap-2 pt-5 pr-16 pb-16 text-xs ${copy}`}>
-          <span>© PnLNote</span><span>{t("社群内容仅供学习与交流，不构成投资建议。", "For learning and discussion only. This is not investment advice.")}</span>
+          <span>© PnLNote</span><span>{t("社群内容仅供学习与交流，不构成投资建议。", "For learning and discussion only. This is not investment advice.")}</span><Changelog />
         </footer>
       </div>
     </div>
