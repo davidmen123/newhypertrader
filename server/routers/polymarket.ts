@@ -97,6 +97,30 @@ export const polymarketRouter = router({
       updatedAt: Number(row.updated_at),
     }));
   }),
+  positions: ownerProcedure.query(async () => {
+    const positions: { id: string; title: string; outcome: string; size: number; avgPrice: number; currentPrice: number; value: number; pnl: number }[] = [];
+    const seen = new Set<string>();
+    let cursor: string | null = null;
+    for (let page = 0; page < 100; page++) {
+      const params = new URLSearchParams({ user: POLYMARKET_WALLET, status: "OPEN", limit: "100" });
+      if (cursor) params.set("cursor", cursor);
+      const response = await fetch(`https://data-api.polymarket.com/v2/positions?${params}`, { signal: AbortSignal.timeout(12000) });
+      if (!response.ok) throw new Error(`持仓读取失败（HTTP ${response.status}）`);
+      const result = await response.json();
+      if (!Array.isArray(result.data) || !result.pagination || typeof result.pagination.has_more !== "boolean") throw new Error("持仓数据不完整");
+      for (const row of result.data) {
+        const numbers = [row.current_size, row.avg_price, row.current_price, row.current_value, row.unrealized_pnl];
+        if (typeof row.token_id !== "string" || numbers.some(value => typeof value !== "number" || !Number.isFinite(value))) throw new Error("持仓数据不完整");
+        positions.push({ id: row.token_id, title: typeof row.title === "string" && row.title ? row.title : "未命名市场", outcome: typeof row.outcome === "string" && row.outcome ? row.outcome : "—", size: row.current_size, avgPrice: row.avg_price, currentPrice: row.current_price, value: row.current_value, pnl: row.unrealized_pnl });
+      }
+      const next = result.pagination.next_cursor;
+      if (!result.pagination.has_more && next == null) return positions;
+      if (!result.pagination.has_more || typeof next !== "string" || !next || seen.has(next)) throw new Error("持仓分页不完整");
+      seen.add(next);
+      cursor = next;
+    }
+    throw new Error("持仓数量超出读取范围");
+  }),
   closedStats: ownerProcedure.query(async () => {
     const values: number[] = [];
     const seen = new Set<string>();

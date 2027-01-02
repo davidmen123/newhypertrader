@@ -51,6 +51,7 @@ export default function PolymarketEquity() {
   const history = trpc.polymarket.history.useQuery(undefined, {
     refetchInterval: 60_000,
   });
+  const positions = trpc.polymarket.positions.useQuery(undefined, { refetchInterval: 60_000, retry: false });
   const closed = trpc.polymarket.closedStats.useQuery(undefined, { refetchInterval: 300_000, retry: false });
   const utils = trpc.useUtils();
   const [mode, setMode] = useState<CurveMode>("equity");
@@ -186,6 +187,29 @@ export default function PolymarketEquity() {
           </p>
         </div>
       )}
+      <div className="space-y-3 pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="text-base font-light">当前持仓{positions.data ? `（${positions.data.length}）` : ""}</h4>
+          <button type="button" className="pill-tab" onClick={() => void positions.refetch()} disabled={positions.isFetching}>
+            {positions.isFetching ? "更新中…" : "刷新持仓"}
+          </button>
+        </div>
+        {positions.error && <p role="alert" className="text-sm text-red-500">持仓读取失败：{positions.error.message}{positions.data ? "（显示上次成功的数据）" : ""}</p>}
+        {positions.isLoading ? <p className="text-sm text-muted-foreground">正在读取持仓…</p> : positions.data?.length === 0 ? <p className="text-sm text-muted-foreground">暂无当前持仓</p> : positions.data && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left min-w-[700px]">
+              <thead className="text-xs text-muted-foreground"><tr>{["市场", "方向", "数量", "均价", "现价", "当前价值", "未实现盈亏"].map(label => <th key={label} className="p-2 font-normal">{label}</th>)}</tr></thead>
+              <tbody>{positions.data.map(position => <tr key={position.id} className="border-t border-border">
+                <td className="p-2">{position.title}</td><td className="p-2">{position.outcome}</td>
+                <td className="p-2 num-display">{money(position.size)}</td><td className="p-2 num-display">${position.avgPrice.toFixed(4)}</td>
+                <td className="p-2 num-display">${position.currentPrice.toFixed(4)}</td><td className="p-2 num-display">${money(position.value)}</td>
+                <td className="p-2 num-display" style={{ color: position.pnl < 0 ? "#e24b4b" : position.pnl > 0 ? "#26bd66" : undefined }}>{position.pnl > 0 ? "+" : ""}{money(position.pnl)} USD</td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+        )}
+        <p className="text-xs text-muted-foreground">每 60 秒更新 · 未实现盈亏不含入场手续费</p>
+      </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {[
           ["年化收益率", metrics.annual === null ? "数据不足" : `${(metrics.annual * 100).toFixed(2)}%`],
