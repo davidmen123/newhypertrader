@@ -153,14 +153,6 @@ export default function PolymarketEquity() {
       <div className="flex flex-wrap justify-between items-center gap-3">
         <div>
           <h3 className="text-xl font-light">Polymarket 账户净值</h3>
-          <a
-            className="text-xs text-muted-foreground"
-            href="https://polymarket.com/@bootcamptrader"
-            target="_blank"
-            rel="noreferrer"
-          >
-            BootcampTrader ↗
-          </a>
         </div>
         <div className="flex gap-2">
           <button
