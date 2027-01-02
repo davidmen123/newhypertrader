@@ -21,7 +21,11 @@ const review = z.object({
   kind: z.literal("review"), month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
   returnRate: signedNumberText, scope: short.min(1), notes: long,
 });
-export const spotEntryData = z.union([holding, operation, review]);
+const image = z.object({
+  kind: z.literal("image"), title: short.min(1), notes: long,
+  imageKey: z.string().regex(/^spot-journal\/[0-9a-f-]{36}\.(jpg|png|webp)$/),
+});
+export const spotEntryData = z.union([holding, operation, review, image]);
 export type SpotEntryData = z.infer<typeof spotEntryData>;
 export const spotSaveInput = z.object({ id: z.string().uuid().optional(), published: z.boolean(), data: spotEntryData });
 export type SpotRecord = { id: string; kind: SpotEntryData["kind"]; data: SpotEntryData; published: boolean; created_at: string; updated_at: string };

@@ -142,3 +142,7 @@ SMTP 已由用户填写 Resend API Key 并保存启用，中文六位 OTP 模板
 ### 社群介绍编辑
 
 社群内容保存在会员 Supabase 项目的 `community_content` 表中，由 `supabase/migrations/20261225_community_content.sql` 初始化。管理员通过社群介绍页面进入编辑，先保存草稿，可在管理员专用预览页检查，再发布。发布时保留上一份已发布内容，可恢复一次；版本号用于阻止多端覆盖。普通访客只能通过服务端读取已发布内容，表本身仅授予服务端权限。未覆盖的字段继续使用代码中的默认内容。
+
+### 现货社群图片
+
+执行 `supabase/migrations/20261226_spot_journal_images.sql` 后，管理员可以在现货投资管理中添加图片记录并选择草稿或发布。图片存放在私有 `course-materials/spot-journal` 下，支持 JPEG、PNG、WebP，单张最大 2 MB；会员仅可获取已发布图片的短时访问地址。删除或替换记录不会自动清理存储桶中的原文件。

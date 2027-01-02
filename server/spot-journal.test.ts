@@ -15,6 +15,7 @@ vi.mock("./courses/supabase.js", () => ({
   restPath: (table: string, params: Record<string, string> = {}) => `/rest/v1/${table}?${new URLSearchParams(params)}`,
   supabaseRequest: mocks.request,
 }));
+vi.mock("./courses/spot-image.js", () => ({ uploadSpotImage: vi.fn(), signSpotImage: vi.fn() }));
 import { spotJournalRouter } from "./routers/spot-journal";
 import { spotEntryData } from "../shared/spotJournal";
 const ctx = { req: { headers: {} }, res: { setHeader: () => {} } } as unknown as TrpcContext;
@@ -33,10 +34,16 @@ describe("spot investment journal", () => {
   });
   it("blocks members from listing drafts or changing records", async () => {
     const caller = spotJournalRouter.createCaller(ctx);
+    await expect(caller.uploadImage({ base64: "aGVsbG8=" })).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(caller.adminList()).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(caller.save({ data: holding, published: true })).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(caller.remove({ id: "71ab24a3-d9ef-4a08-b8be-666dfe55a34a" })).rejects.toMatchObject({ code: "FORBIDDEN" });
     expect(mocks.request).not.toHaveBeenCalled();
+  });
+  it("does not sign a draft image for members", async () => {
+    mocks.request.mockResolvedValue([]);
+    await expect(spotJournalRouter.createCaller(ctx).imageUrl({ id: "71ab24a3-d9ef-4a08-b8be-666dfe55a34a" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(mocks.request.mock.calls[0][0]).toContain("published=eq.true");
   });
   it("allows administrators to save a draft", async () => {
     mocks.role = "admin"; mocks.request.mockResolvedValue([{ id: "1" }]);

@@ -1,3 +1,4 @@
+import SpotJournalImage from "@/components/SpotJournalImage";
 import { useEffect, useState } from "react";
 import { memberClient } from "@/components/courses/MemberLogin";
 import type { SpotRecord } from "@shared/spotJournal";
@@ -23,6 +24,7 @@ export default function SpotInvestments() {
     }).catch(() => {});
     return () => { active = false; };
   }, []);
+  const images = records.filter(item => item.data.kind === "image");
   const holdings = records.filter(item => item.data.kind === "holding" && item.data.status === "open");
   const closed = records.filter(item => item.data.kind === "holding" && item.data.status === "closed");
   const operations = records.filter(item => item.data.kind === "operation").sort((a, b) =>
@@ -100,6 +102,18 @@ export default function SpotInvestments() {
         <section className="mt-3"><h2 className="border-b pb-4 font-serif text-xl">{sections[2][0]}</h2>
           {reviews.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">{sections[2][1]}</p>}
           {reviews.map(item => { const d = item.data; if (d.kind !== "review") return null; return <details key={item.id} className="border-b"><summary className="flex cursor-pointer justify-between gap-3 py-4 text-sm"><span>{d.month} · {d.scope}</span><span>{d.returnRate === "" ? "—" : d.returnRate + "%"}</span></summary><p className="whitespace-pre-wrap pb-4 text-sm leading-7 text-muted-foreground">{d.notes || "—"}</p></details>; })}
+        </section>
+        <section className="mt-6">
+          <h2 className="border-b pb-4 font-serif text-xl">{zh ? "社群图片" : "Community images"}</h2>
+          {images.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">{zh ? "暂无图片。" : "No images yet."}</p>}
+          <div className="grid gap-5 pt-5 sm:grid-cols-2">{images.map(item => {
+            const d = item.data; if (d.kind !== "image") return null;
+            return <article key={item.id} className="rounded-lg border bg-card p-4">
+              <h3 className="mb-3 text-base font-medium">{d.title}</h3>
+              <SpotJournalImage id={item.id} title={d.title} />
+              {d.notes && <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">{d.notes}</p>}
+            </article>;
+          })}</div>
         </section>
         </>}
         <footer className="border-t pt-5 text-xs leading-relaxed text-muted-foreground">
