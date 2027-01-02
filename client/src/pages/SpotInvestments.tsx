@@ -66,7 +66,7 @@ export default function SpotInvestments() {
             <div className="hidden grid-cols-[1.4fr_1fr_.8fr_1.3fr] gap-4 border-b bg-muted/50 px-6 py-3 text-xs text-muted-foreground sm:grid">
               <span>{zh ? "标的／市场" : "Asset / market"}</span><span>{zh ? "持仓均价" : "Average cost"}</span><span>{zh ? "仓位" : "Position"}</span><span>{zh ? "最近操作" : "Latest activity"}</span>
             </div>
-            {holdings.length === 0 && <p className="px-5 py-12 text-center text-sm text-muted-foreground">{zh ? "暂无现货持仓，后续建仓后将在这里展示。" : "No spot holdings yet."}</p>}
+            {holdings.length === 0 && <p className="px-5 py-12 text-center text-sm text-muted-foreground">{zh ? "暂无持仓记录，后续建仓后将在这里展示。" : "No spot holdings yet."}</p>}
             {holdings.map(item => {
               const d = item.data;
               if (d.kind !== "holding") return null;
