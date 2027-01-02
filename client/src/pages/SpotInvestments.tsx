@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import SpotJournalImage from "@/components/SpotJournalImage";
 import { useEffect, useState } from "react";
 import { memberClient } from "@/components/courses/MemberLogin";
@@ -87,11 +88,16 @@ export default function SpotInvestments() {
           </div>
         </section>
         <div className="mt-9 grid gap-8 sm:grid-cols-2">
-          <section><h2 className="border-b pb-4 font-serif text-xl">{sections[0][0]}</h2>
+          <section><div className="border-b pb-4"><h2 className="font-serif text-xl">{sections[0][0]}</h2>
+              {operations.length > 0 && <p className="mt-2 text-xs text-muted-foreground">{zh ? "点击记录查看操作详情与配图" : "Select a record to view details and images"}</p>}
+            </div>
             {operations.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">{sections[0][1]}</p>}
-            {operations.map(item => { const d = item.data; if (d.kind !== "operation") return null; return <details key={item.id} className="border-b">
-              <summary className="flex cursor-pointer justify-between gap-3 py-4 text-sm"><span><strong>{d.symbol}</strong> · {d.market} · {d.action}</span><span>{d.currency} {d.price}</span></summary>
-              <div className="space-y-2 pb-4 text-sm leading-6 text-muted-foreground"><p>{new Date(d.occurredAt).toLocaleString(zh ? "zh-CN" : "en-US", { timeZoneName: "short" })}</p>{d.quantity && <p>{zh ? "数量" : "Quantity"}：{d.quantity}</p>}{d.adjustment && <p>{d.adjustment}</p>}{d.reason && <p className="whitespace-pre-wrap">{d.reason}</p>}{d.reflection && <p className="whitespace-pre-wrap">{d.reflection}</p>}{d.imageKey && <div className="max-w-lg"><SpotJournalImage id={item.id} title={d.symbol + " · " + d.action} /></div>}</div>
+            {operations.map(item => { const d = item.data; if (d.kind !== "operation") return null; return <details key={item.id} className="group border-b">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-sm py-4 text-sm transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                <span><strong>{d.symbol}</strong> · {d.market} · {d.action}</span>
+                <span className="flex shrink-0 items-center gap-2">{d.currency} {d.price}<ChevronDown size={16} aria-hidden="true" className="text-muted-foreground transition-transform group-open:rotate-180" /></span>
+              </summary>
+              <div className="space-y-2 pb-4 text-sm leading-6 text-muted-foreground"><p>{new Date(d.occurredAt).toLocaleString(zh ? "zh-CN" : "en-US", { timeZoneName: "short" })}</p>{d.quantity && <p>{zh ? "数量" : "Quantity"}：{d.quantity}</p>}{d.adjustment && <p className="whitespace-pre-wrap">{zh ? "仓位比例" : "Position adjustment"}：{d.adjustment}</p>}{d.reason && <p className="whitespace-pre-wrap">{zh ? "操作理由" : "Reason"}：{d.reason}</p>}{d.reflection && <p className="whitespace-pre-wrap">{d.reflection}</p>}{d.imageKey && <div className="max-w-lg"><SpotJournalImage id={item.id} title={d.symbol + " · " + d.action} /></div>}</div>
             </details>; })}
           </section>
           <section><h2 className="border-b pb-4 font-serif text-xl">{sections[1][0]}</h2>
