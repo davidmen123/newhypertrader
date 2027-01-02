@@ -58,6 +58,9 @@ describe("spot investment journal", () => {
   it("allows an operation to carry an optional picture without exposing drafts", () => {
     const operation = { kind: "operation", symbol: "BTC", market: "加密", action: "减仓", occurredAt: "2026-12-25T06:03:00.000Z", currency: "USDT", price: "49500", quantity: "", adjustment: "", reason: "", reflection: "" };
     expect(spotEntryData.safeParse(operation).success).toBe(true);
+    expect(spotEntryData.safeParse({ ...operation, quantity: "3成" }).success).toBe(true);
+    expect(spotEntryData.safeParse({ ...operation, quantity: "0.5" }).success).toBe(true);
+    expect(spotEntryData.safeParse({ ...operation, quantity: "字".repeat(161) }).success).toBe(false);
     expect(spotEntryData.safeParse({ ...operation, imageKey: "spot-journal/00000000-0000-4000-8000-000000000000.png" }).success).toBe(true);
     expect(spotEntryData.safeParse({ ...operation, imageKey: "other/private.pdf" }).success).toBe(false);
   });

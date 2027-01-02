@@ -15,7 +15,7 @@ const operation = z.object({
   kind: z.literal("operation"), symbol: short.min(1), market: short.min(1),
   action: z.enum(["建仓", "加仓", "减仓", "清仓"]), occurredAt: z.string().datetime({ offset: true }),
   currency: short.min(1), price: numberText.refine(v => v !== "" && Number(v) > 0, "请输入大于零的价格"),
-  quantity: numberText, adjustment: short, reason: long, reflection: long,
+  quantity: short, adjustment: short, reason: long, reflection: long,
   imageKey: z.string().regex(/^spot-journal\/[0-9a-f-]{36}\.(jpg|png|webp)$/).optional(),
 });
 const review = z.object({

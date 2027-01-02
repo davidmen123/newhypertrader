@@ -20,7 +20,7 @@ const fields: Record<Kind, { key: string; label: string; type?: string; required
     { key: "action", label: "操作类型", options: ["建仓", "加仓", "减仓", "清仓"] },
     { key: "occurredAt", label: "成交时间（当前设备时区）", type: "datetime-local", required: true },
     { key: "currency", label: "计价币种", required: true }, { key: "price", label: "成交价格", required: true },
-    { key: "quantity", label: "成交数量" }, { key: "adjustment", label: "调整比例或说明" },
+    { key: "quantity", label: "成交数量（如 0.5 BTC 或 3成）" }, { key: "adjustment", label: "调整比例或说明" },
     { key: "reason", label: "操作理由", type: "textarea" }, { key: "reflection", label: "复盘说明", type: "textarea" },
   ],
   image: [
