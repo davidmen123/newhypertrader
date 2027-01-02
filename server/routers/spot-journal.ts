@@ -31,12 +31,13 @@ export const spotJournalRouter = router({
   }),
   uploadImage: courseAdminProcedure.input(z.object({ base64: z.string().max(2_800_000) })).mutation(async ({ input }) => ({ key: await uploadSpotImage(input.base64) })),
   imageUrl: memberProcedure.input(z.object({ id: z.string().uuid() })).mutation(async ({ input, ctx }) => {
-    const params: Record<string, string> = { id: `eq.${input.id}`, kind: "eq.image", select: "data,published" };
+    const params: Record<string, string> = { id: `eq.${input.id}`, select: "data,published" };
     if (ctx.courseMember.role !== "admin") params.published = "eq.true";
     const rows = await supabaseRequest<SpotRecord[]>(restPath(table, params), { admin: true });
     const item = rows[0];
-    if (item?.data.kind !== "image") throw new TRPCError({ code: "NOT_FOUND", message: "图片不存在或尚未发布" });
-    return { url: await signSpotImage(item.data.imageKey) };
+    const key = item?.data.kind === "image" || item?.data.kind === "operation" ? item.data.imageKey : undefined;
+    if (!key) throw new TRPCError({ code: "NOT_FOUND", message: "图片不存在或尚未发布" });
+    return { url: await signSpotImage(key) };
   }),
   remove: courseAdminProcedure.input(z.object({ id: z.string().uuid() })).mutation(async ({ input }) => {
     const rows = await supabaseRequest<SpotRecord[]>(restPath(table, { id: `eq.${input.id}` }),

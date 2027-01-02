@@ -1,3 +1,4 @@
+import SpotJournalImage from "@/components/SpotJournalImage";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import PageShell from "@/components/PageShell";
@@ -87,13 +88,14 @@ export default function SpotAdmin() {
       values = { ...values, occurredAt: d.toISOString() };
     }
     if (kind === "image" && !form.imageKey && !imageFile) { setMessage("请选择一张图片"); return; }
-    if (kind === "image" && imageFile) values.imageKey = "spot-journal/00000000-0000-4000-8000-000000000000.png";
+    if (kind === "operation" && !form.imageKey) delete values.imageKey;
+    if ((kind === "image" || kind === "operation") && imageFile) values.imageKey = "spot-journal/00000000-0000-4000-8000-000000000000.png";
     const parsed = spotEntryData.safeParse(values);
     if (!parsed.success) { setMessage(parsed.error.issues[0]?.message ?? "请检查输入"); return; }
     setBusy(true);
     try {
       let data = parsed.data;
-      if (data.kind === "image" && imageFile) {
+      if ((data.kind === "image" || data.kind === "operation") && imageFile) {
         if (!["image/jpeg", "image/png", "image/webp"].includes(imageFile.type) || imageFile.size > 2 * 1024 * 1024) throw new Error("请选择不超过 2 MB 的 JPEG、PNG 或 WebP 图片");
         const raw = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
@@ -124,17 +126,21 @@ export default function SpotAdmin() {
     {state === "denied" && <p role="alert" className="mt-6">需要管理员权限。</p>}
     {state === "error" && <p role="alert" className="mt-6">无法加载管理数据，请检查数据库配置后刷新重试。</p>}
     {state === "admin" && <>
-      <div className="mt-8 flex flex-wrap gap-2">{(Object.keys(titles) as Kind[]).map(k => <button key={k} type="button" onClick={() => reset(k)} className={`rounded-md border px-4 py-2 text-sm ${kind === k ? "bg-primary text-primary-foreground" : ""}`}>{titles[k]}</button>)}</div>
+      <div className="mt-8 flex flex-wrap gap-2">{(Object.keys(titles) as Kind[]).filter(k => k !== "image" || items.some(item => item.kind === "image")).map(k => <button key={k} type="button" onClick={() => reset(k)} className={`rounded-md border px-4 py-2 text-sm ${kind === k ? "bg-primary text-primary-foreground" : ""}`}>{titles[k]}</button>)}</div>
       <form onSubmit={save} className="mt-5 rounded-lg border bg-card p-5 sm:p-6">
         <h2 className="mb-5 text-xl">{id ? "编辑" : "新增"}{titles[kind]}</h2>
         <div className="grid gap-4 sm:grid-cols-2">{fields[kind].map(f => <label key={f.key} className={`block text-sm ${f.type === "textarea" ? "sm:col-span-2" : ""}`}>
           <span className="mb-1.5 block">{f.label}{f.required && " *"}</span>
           {f.options ? <select className="w-full rounded-md border bg-background px-3 py-2" value={form[f.key] ?? ""} onChange={e => setForm({ ...form, [f.key]: e.target.value })}>{f.options.map(v => <option key={v}>{v}</option>)}</select> : f.type === "textarea" ? <textarea className="w-full rounded-md border bg-background px-3 py-2" rows={3} value={form[f.key] ?? ""} onChange={e => setForm({ ...form, [f.key]: e.target.value })} /> : <input required={f.required} type={f.type ?? "text"} className="w-full rounded-md border bg-background px-3 py-2" value={form[f.key] ?? ""} onChange={e => setForm({ ...form, [f.key]: e.target.value })} />}
         </label>)}</div>
-        {kind === "image" && <label className="mt-5 block text-sm">上传图片（JPEG、PNG 或 WebP，最大 2 MB）
+        {(kind === "image" || kind === "operation") && <label className="mt-5 block text-sm">上传图片（选填，JPEG、PNG 或 WebP，最大 2 MB）
           <input type="file" accept="image/jpeg,image/png,image/webp" className="mt-2 block w-full" onChange={e => setImageFile(e.target.files?.[0])} />
           {form.imageKey && !imageFile && <span className="mt-2 block text-muted-foreground">已上传图片，选择新文件可替换。</span>}
         </label>}
+        {kind === "operation" && form.imageKey && !imageFile && <div className="mt-3">
+          {id && <div className="max-w-sm"><SpotJournalImage id={id} title="操作配图" /></div>}
+          <button type="button" className="mt-2 text-sm underline" onClick={() => setForm(previous => ({ ...previous, imageKey: "" }))}>移除配图</button>
+        </div>}
         <label className="mt-5 flex items-center gap-2 text-sm"><input type="checkbox" checked={published} onChange={e => setPublished(e.target.checked)} />发布给会员（不勾选为草稿）</label>
         {message && <p role="status" className="mt-4 text-sm">{message}</p>}
         <div className="mt-5 flex gap-3"><button disabled={busy} className="rounded-md bg-primary px-5 py-2 text-primary-foreground disabled:opacity-50">保存</button>{id && <button type="button" onClick={() => reset(kind)} className="rounded-md border px-5 py-2">取消编辑</button>}</div>

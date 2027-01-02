@@ -145,4 +145,4 @@ SMTP 已由用户填写 Resend API Key 并保存启用，中文六位 OTP 模板
 
 ### 现货社群图片
 
-执行 `supabase/migrations/20261226_spot_journal_images.sql` 后，管理员可以在现货投资管理中添加图片记录并选择草稿或发布。图片存放在私有 `course-materials/spot-journal` 下，支持 JPEG、PNG、WebP，单张最大 2 MB；会员仅可获取已发布图片的短时访问地址。删除或替换记录不会自动清理存储桶中的原文件。
+执行 `supabase/migrations/20261226_spot_journal_images.sql` 后，管理员可以在现货投资管理的操作记录中添加一张可选图片，并随操作一起保存或发布。之前的独立图片记录继续保留。图片存放在私有 `course-materials/spot-journal` 下，支持 JPEG、PNG、WebP，单张最大 2 MB；会员仅可获取已发布图片的短时访问地址。删除或替换记录不会自动清理存储桶中的原文件。

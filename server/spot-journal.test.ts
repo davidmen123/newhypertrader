@@ -17,6 +17,7 @@ vi.mock("./courses/supabase.js", () => ({
 }));
 vi.mock("./courses/spot-image.js", () => ({ uploadSpotImage: vi.fn(), signSpotImage: vi.fn() }));
 import { spotJournalRouter } from "./routers/spot-journal";
+import { signSpotImage } from "./courses/spot-image";
 import { spotEntryData } from "../shared/spotJournal";
 const ctx = { req: { headers: {} }, res: { setHeader: () => {} } } as unknown as TrpcContext;
 const holding = { kind: "holding" as const, symbol: "BTC", name: "", market: "加密货币", currency: "USD", average: "100", allocation: "", allocationBasis: "", thesis: "", status: "open" as const };
@@ -44,6 +45,21 @@ describe("spot investment journal", () => {
     mocks.request.mockResolvedValue([]);
     await expect(spotJournalRouter.createCaller(ctx).imageUrl({ id: "71ab24a3-d9ef-4a08-b8be-666dfe55a34a" })).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect(mocks.request.mock.calls[0][0]).toContain("published=eq.true");
+  });
+  it("signs the attached image of a published operation for a member", async () => {
+    const key = "spot-journal/00000000-0000-4000-8000-000000000000.png";
+    mocks.request.mockResolvedValue([{ data: { kind: "operation", imageKey: key }, published: true }]);
+    vi.mocked(signSpotImage).mockResolvedValue("https://example.test/image");
+    const result = await spotJournalRouter.createCaller(ctx).imageUrl({ id: "71ab24a3-d9ef-4a08-b8be-666dfe55a34a" });
+    expect(result.url).toBe("https://example.test/image");
+    expect(signSpotImage).toHaveBeenCalledWith(key);
+    expect(mocks.request.mock.calls[0][0]).toContain("published=eq.true");
+  });
+  it("allows an operation to carry an optional picture without exposing drafts", () => {
+    const operation = { kind: "operation", symbol: "BTC", market: "加密", action: "减仓", occurredAt: "2026-12-25T06:03:00.000Z", currency: "USDT", price: "49500", quantity: "", adjustment: "", reason: "", reflection: "" };
+    expect(spotEntryData.safeParse(operation).success).toBe(true);
+    expect(spotEntryData.safeParse({ ...operation, imageKey: "spot-journal/00000000-0000-4000-8000-000000000000.png" }).success).toBe(true);
+    expect(spotEntryData.safeParse({ ...operation, imageKey: "other/private.pdf" }).success).toBe(false);
   });
   it("allows administrators to save a draft", async () => {
     mocks.role = "admin"; mocks.request.mockResolvedValue([{ id: "1" }]);

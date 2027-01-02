@@ -79,7 +79,7 @@ export default function SpotInvestments() {
                 <div className="border-t bg-muted/20 px-5 py-4 text-sm leading-7"><strong>{zh ? "持有逻辑" : "Investment thesis"}</strong><p className="mt-1 whitespace-pre-wrap text-muted-foreground">{d.thesis || "—"}</p>
                   {operations.filter(op => op.data.kind === "operation" && op.data.symbol.toUpperCase() === d.symbol.toUpperCase() && op.data.market === d.market).map(op => {
                     const a = op.data; if (a.kind !== "operation") return null;
-                    return <div key={op.id} className="mt-3 border-t border-dashed pt-3 text-muted-foreground"><span>{new Date(a.occurredAt).toLocaleString(zh ? "zh-CN" : "en-US", { timeZoneName: "short" })} · {a.action} · {a.currency} {a.price}</span>{a.reason && <p className="whitespace-pre-wrap">{a.reason}</p>}</div>;
+                    return <div key={op.id} className="mt-3 border-t border-dashed pt-3 text-muted-foreground"><span>{new Date(a.occurredAt).toLocaleString(zh ? "zh-CN" : "en-US", { timeZoneName: "short" })} · {a.action} · {a.currency} {a.price}</span>{a.reason && <p className="whitespace-pre-wrap">{a.reason}</p>}{a.imageKey && <div className="mt-3 max-w-lg"><SpotJournalImage id={op.id} title={a.symbol + " · " + a.action} /></div>}</div>;
                   })}
                 </div>
               </details>;
@@ -91,7 +91,7 @@ export default function SpotInvestments() {
             {operations.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">{sections[0][1]}</p>}
             {operations.map(item => { const d = item.data; if (d.kind !== "operation") return null; return <details key={item.id} className="border-b">
               <summary className="flex cursor-pointer justify-between gap-3 py-4 text-sm"><span><strong>{d.symbol}</strong> · {d.market} · {d.action}</span><span>{d.currency} {d.price}</span></summary>
-              <div className="space-y-2 pb-4 text-sm leading-6 text-muted-foreground"><p>{new Date(d.occurredAt).toLocaleString(zh ? "zh-CN" : "en-US", { timeZoneName: "short" })}</p>{d.quantity && <p>{zh ? "数量" : "Quantity"}：{d.quantity}</p>}{d.adjustment && <p>{d.adjustment}</p>}{d.reason && <p className="whitespace-pre-wrap">{d.reason}</p>}{d.reflection && <p className="whitespace-pre-wrap">{d.reflection}</p>}</div>
+              <div className="space-y-2 pb-4 text-sm leading-6 text-muted-foreground"><p>{new Date(d.occurredAt).toLocaleString(zh ? "zh-CN" : "en-US", { timeZoneName: "short" })}</p>{d.quantity && <p>{zh ? "数量" : "Quantity"}：{d.quantity}</p>}{d.adjustment && <p>{d.adjustment}</p>}{d.reason && <p className="whitespace-pre-wrap">{d.reason}</p>}{d.reflection && <p className="whitespace-pre-wrap">{d.reflection}</p>}{d.imageKey && <div className="max-w-lg"><SpotJournalImage id={item.id} title={d.symbol + " · " + d.action} /></div>}</div>
             </details>; })}
           </section>
           <section><h2 className="border-b pb-4 font-serif text-xl">{sections[1][0]}</h2>
@@ -103,9 +103,8 @@ export default function SpotInvestments() {
           {reviews.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">{sections[2][1]}</p>}
           {reviews.map(item => { const d = item.data; if (d.kind !== "review") return null; return <details key={item.id} className="border-b"><summary className="flex cursor-pointer justify-between gap-3 py-4 text-sm"><span>{d.month} · {d.scope}</span><span>{d.returnRate === "" ? "—" : d.returnRate + "%"}</span></summary><p className="whitespace-pre-wrap pb-4 text-sm leading-7 text-muted-foreground">{d.notes || "—"}</p></details>; })}
         </section>
-        <section className="mt-6">
+        {images.length > 0 && <section className="mt-6">
           <h2 className="border-b pb-4 font-serif text-xl">{zh ? "社群图片" : "Community images"}</h2>
-          {images.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">{zh ? "暂无图片。" : "No images yet."}</p>}
           <div className="grid gap-5 pt-5 sm:grid-cols-2">{images.map(item => {
             const d = item.data; if (d.kind !== "image") return null;
             return <article key={item.id} className="rounded-lg border bg-card p-4">
@@ -114,7 +113,7 @@ export default function SpotInvestments() {
               {d.notes && <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">{d.notes}</p>}
             </article>;
           })}</div>
-        </section>
+        </section>}
         </>}
         <footer className="border-t pt-5 text-xs leading-relaxed text-muted-foreground">
           {zh ? "本站内容仅供学习与交流，不构成投资建议。投资有风险，请独立判断。" : "Content is for learning and discussion only and is not investment advice."}
