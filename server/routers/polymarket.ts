@@ -111,6 +111,7 @@ export const polymarketRouter = router({
       for (const row of result.data) {
         const numbers = [row.current_size, row.avg_price, row.current_price, row.current_value, row.unrealized_pnl];
         if (typeof row.token_id !== "string" || numbers.some(value => typeof value !== "number" || !Number.isFinite(value))) throw new Error("持仓数据不完整");
+        if (row.redeemable === true || row.current_value < 0.01) continue;
         positions.push({ id: row.token_id, title: typeof row.title === "string" && row.title ? row.title : "未命名市场", outcome: typeof row.outcome === "string" && row.outcome ? row.outcome : "—", size: row.current_size, avgPrice: row.avg_price, currentPrice: row.current_price, value: row.current_value, pnl: row.unrealized_pnl });
       }
       const next = result.pagination.next_cursor;

@@ -19,3 +19,8 @@ it("rejects incomplete pages instead of reporting partial positions", async () =
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ data: [row], pagination: { has_more: true, next_cursor: null } })));
   await expect(polymarketRouter.createCaller(ctx).positions()).rejects.toThrow("分页不完整");
 });
+
+it("omits redeemable and near-zero-value holdings", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ data: [row, { ...row, token_id: "old", current_value: 0 }, { ...row, token_id: "redeem", redeemable: true }], pagination: { has_more: false, next_cursor: null } })));
+  expect((await polymarketRouter.createCaller(ctx).positions()).map(position => position.id)).toEqual(["123"]);
+});

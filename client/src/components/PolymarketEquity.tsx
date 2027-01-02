@@ -149,6 +149,14 @@ export default function PolymarketEquity() {
       },
     ];
   });
+  const positionsPanel = (
+      <div className="space-y-3 pt-4">
+        <div className="flex justify-between items-center gap-2"><h4 className="text-base font-light">当前持仓{positions.data ? `（${positions.data.length}）` : ""}</h4><button type="button" className="pill-tab" onClick={() => void positions.refetch()} disabled={positions.isFetching}>{positions.isFetching ? "更新中…" : "刷新持仓"}</button></div>
+        {positions.error && <p role="alert" className="text-sm text-red-500">持仓读取失败：{positions.error.message}{positions.data ? "（显示上次成功的数据）" : ""}</p>}
+        {positions.isLoading ? <p className="text-sm text-muted-foreground">正在读取持仓…</p> : positions.data?.length === 0 ? <p className="text-sm text-muted-foreground">暂无当前持仓</p> : positions.data && <div className="overflow-x-auto"><table className="w-full min-w-[700px] text-sm text-left border-separate border-spacing-y-2"><thead className="text-xs text-muted-foreground"><tr>{["盘口", "均价 → 当前价", "交易金额", "可赢利金额", "价值"].map(label => <th key={label} className="p-3 font-normal">{label}</th>)}</tr></thead><tbody>{positions.data.map(position => <tr key={position.id} className="bg-muted/40"><td className="p-3 rounded-l-lg"><div>{position.title}</div><div className="mt-1 text-muted-foreground"><span className="text-red-500">{position.outcome} {(position.avgPrice * 100).toFixed(1)}¢</span> · {money(position.size)} 份额</div></td><td className="p-3 num-display">{(position.avgPrice * 100).toFixed(1)}¢ → {(position.currentPrice * 100).toFixed(1)}¢</td><td className="p-3 num-display">${money(position.size * position.avgPrice)}</td><td className="p-3 num-display">${money(position.size)}</td><td className="p-3 rounded-r-lg num-display"><div>${money(position.value)}</div><div style={{ color: position.pnl < 0 ? "#e24b4b" : "#26bd66" }}>{position.pnl >= 0 ? "+" : "−"}${money(Math.abs(position.pnl))}{position.size * position.avgPrice > 0 ? ` (${(position.pnl / (position.size * position.avgPrice) * 100).toFixed(2)}%)` : ""}</div></td></tr>)}</tbody></table></div>}
+        <p className="text-xs text-muted-foreground">每 60 秒更新 · 不显示可赎回或价值低于 $0.01 的仓位 · 未实现盈亏不含入场手续费</p>
+      </div>
+  );
   return (
     <section className="glass-card p-5 sm:p-8 space-y-5">
       <div className="flex flex-wrap justify-between items-center gap-3">
@@ -187,29 +195,6 @@ export default function PolymarketEquity() {
           </p>
         </div>
       )}
-      <div className="space-y-3 pt-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="text-base font-light">当前持仓{positions.data ? `（${positions.data.length}）` : ""}</h4>
-          <button type="button" className="pill-tab" onClick={() => void positions.refetch()} disabled={positions.isFetching}>
-            {positions.isFetching ? "更新中…" : "刷新持仓"}
-          </button>
-        </div>
-        {positions.error && <p role="alert" className="text-sm text-red-500">持仓读取失败：{positions.error.message}{positions.data ? "（显示上次成功的数据）" : ""}</p>}
-        {positions.isLoading ? <p className="text-sm text-muted-foreground">正在读取持仓…</p> : positions.data?.length === 0 ? <p className="text-sm text-muted-foreground">暂无当前持仓</p> : positions.data && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left min-w-[700px]">
-              <thead className="text-xs text-muted-foreground"><tr>{["市场", "方向", "数量", "均价", "现价", "当前价值", "未实现盈亏"].map(label => <th key={label} className="p-2 font-normal">{label}</th>)}</tr></thead>
-              <tbody>{positions.data.map(position => <tr key={position.id} className="border-t border-border">
-                <td className="p-2">{position.title}</td><td className="p-2">{position.outcome}</td>
-                <td className="p-2 num-display">{money(position.size)}</td><td className="p-2 num-display">${position.avgPrice.toFixed(4)}</td>
-                <td className="p-2 num-display">${position.currentPrice.toFixed(4)}</td><td className="p-2 num-display">${money(position.value)}</td>
-                <td className="p-2 num-display" style={{ color: position.pnl < 0 ? "#e24b4b" : position.pnl > 0 ? "#26bd66" : undefined }}>{position.pnl > 0 ? "+" : ""}{money(position.pnl)} USD</td>
-              </tr>)}</tbody>
-            </table>
-          </div>
-        )}
-        <p className="text-xs text-muted-foreground">每 60 秒更新 · 未实现盈亏不含入场手续费</p>
-      </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {[
           ["年化收益率", metrics.annual === null ? "数据不足" : `${(metrics.annual * 100).toFixed(2)}%`],
@@ -440,6 +425,7 @@ export default function PolymarketEquity() {
               : ""}
             现金按稳定币面值计，充提会改变曲线。
           </p>
+          {positionsPanel}
           <div className="pt-3 space-y-3">
             <div className="flex items-baseline justify-between gap-3">
               <h4 className="text-base font-light">每月收益</h4>
@@ -478,11 +464,11 @@ export default function PolymarketEquity() {
           </div>
         </>
       ) : (
-        <p className="py-16 text-center text-sm text-muted-foreground">
+        <><p className="py-16 text-center text-sm text-muted-foreground">
           {sync.isPending || history.isLoading
             ? "正在读取现金和持仓估值…"
             : "尚无成功采集的净值记录。"}
-        </p>
+        </p>{positionsPanel}</>
       )}
     </section>
   );
